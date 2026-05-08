@@ -1,0 +1,58 @@
+const { notifyUser, notifyAdmins, notifySpecificManager } = require('./socket.service');
+
+const NotificationTypes = {
+  ATTENDANCE_MARKED: 'ATTENDANCE_MARKED',
+  LEAVE_APPLIED: 'LEAVE_APPLIED',
+  LEAVE_APPROVED: 'LEAVE_APPROVED',
+  LEAVE_REJECTED: 'LEAVE_REJECTED',
+  CHECK_IN: 'CHECK_IN',
+  CHECK_OUT: 'CHECK_OUT'
+};
+
+const { query } = require('../config/db');
+
+const sendNotification = async (targetType, targetId, type, message, data = {}) => {
+  console.log(`[Notification] Sending to ${targetType} (ID: ${targetId || 'All'}): ${message}`);
+  
+  // Save to Database
+  try {
+    await query(`
+      INSERT INTO notifications (userId, targetRole, type, message, data)
+      VALUES (:userId, :targetRole, :type, :message, :data)
+    `, {
+      userId: targetId || null,
+      targetRole: targetType,
+      type: type,
+      message: message,
+      data: JSON.stringify(data)
+    });
+  } catch (err) {
+    console.error('[Notification] Error saving to DB:', err);
+  }
+
+  const payload = {
+    type,
+    message,
+    data,
+    timestamp: new Date()
+  };
+
+  switch (targetType) {
+    case 'admin':
+      notifyAdmins('notification', payload);
+      break;
+    case 'user':
+      notifyUser(targetId, 'notification', payload);
+      break;
+    case 'manager':
+      notifySpecificManager(targetId, 'notification', payload);
+      break;
+    default:
+      console.warn('Unknown target type for notification:', targetType);
+  }
+};
+
+module.exports = {
+  NotificationTypes,
+  sendNotification
+};

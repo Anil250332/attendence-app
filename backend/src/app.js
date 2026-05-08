@@ -1,0 +1,69 @@
+const cors = require('cors');
+const express = require('express');
+const helmet = require('helmet');
+
+const adminRoutes = require('./routes/admin.routes');
+const attendanceRoutes = require('./routes/attendance.routes');
+const authRoutes = require('./routes/auth.routes');
+const employeeRoutes = require('./routes/employee.routes');
+const leaveRoutes = require('./routes/leave.routes');
+const salaryRoutes = require('./routes/salary.routes');
+const meRoutes = require('./routes/me.routes');
+const auditRoutes = require('./routes/audit.routes');
+const settingsRoutes = require('./routes/settings.routes');
+const reportRoutes = require('./routes/report.routes');
+const notificationRoutes = require('./routes/notification.routes');
+const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
+
+function createApp() {
+  const app = express();
+
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: false,
+  }));
+  
+  app.use(cors({
+    origin: (origin, callback) => {
+      // Allow all origins to fix CORS when credentials are true
+      callback(null, origin || '*');
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    credentials: true
+  }));
+  app.use(express.json({ limit: '10mb' })); // Increased limit
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use('/api/uploads', express.static('uploads'));
+
+  app.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.get('/api/status', (req, res) => {
+    res.json({ 
+      success: true, 
+      message: 'Backend is running successfully',
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/admins', adminRoutes);
+  app.use('/api/employees', employeeRoutes);
+  app.use('/api/attendance', attendanceRoutes);
+  app.use('/api/leaves', leaveRoutes);
+  app.use('/api/salary', salaryRoutes);
+  app.use('/api/me', meRoutes);
+  app.use('/api/audit-logs', auditRoutes);
+  app.use('/api/settings', settingsRoutes);
+  app.use('/api/reports', reportRoutes);
+  app.use('/api/notifications', notificationRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+module.exports = { createApp };

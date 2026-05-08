@@ -1,0 +1,19 @@
+require('dotenv').config();
+
+const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port: Number(process.env.PORT || 5001),
+  db: {
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'attendance_app'
+  },
+  jwtSecret: process.env.JWT_SECRET || 'development-only-secret',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 10),
+  officeStartTime: process.env.OFFICE_START_TIME || '09:30'
+};
+
+module.exports = { env };
