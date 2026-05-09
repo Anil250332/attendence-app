@@ -29,7 +29,7 @@ export default function CheckEmailScreen() {
         {/* Titles */}
         <Text style={styles.title}>Check Your Email</Text>
         <Text style={styles.subtitle}>
-          We've sent password reset instructions to{'\n'}
+          We&apos;ve sent password reset instructions to{'\n'}
           <Text style={styles.emailText}>arcaneenterprises831@gmail.com</Text>
         </Text>
 
@@ -39,7 +39,7 @@ export default function CheckEmailScreen() {
             Please check your email and click on the password reset link to create a new password.
           </Text>
           <Text style={[styles.cardText, styles.cardTextSpacing]}>
-            If you don't see the email, check your spam folder.
+            If you don&apos;t see the email, check your spam folder.
           </Text>
         </View>
 
@@ -54,7 +54,7 @@ export default function CheckEmailScreen() {
 
         {/* Bottom Text */}
         <TouchableOpacity style={styles.resendContainer} activeOpacity={0.6}>
-          <Text style={styles.resendText}>Didn't receive the email? Resend</Text>
+          <Text style={styles.resendText}>Didn&apos;t receive the email? Resend</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

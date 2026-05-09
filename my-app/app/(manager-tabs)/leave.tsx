@@ -56,8 +56,8 @@ export default function LeaveScreen() {
   };
 
   useEffect(() => {
-    dispatch(fetchLeaveSummary());
-  }, []);
+    dispatch(fetchLeaveSummary({}));
+  }, [dispatch]);
 
   const formatDate = (date: Date | null) => {
     if (!date) return 'dd/mm/yyyy';

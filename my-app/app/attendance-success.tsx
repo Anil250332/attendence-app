@@ -3,24 +3,30 @@ import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
+import { wp, scale, verticalScale, rf } from '../utils/responsive';
+import { useAppSelector, useAppDispatch } from '../hooks/useRedux';
+import { getHomeRouteForUser } from '../utils/roles';
+import { fetchAttendance } from '../store/slices/attendanceSlice';
 
 export default function AttendanceSuccessScreen() {
   const router = useRouter();
   const { time, type } = useLocalSearchParams();
+  const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
   const isCheckout = type === 'checkout';
 
   useEffect(() => {
     // Auto-redirect to home after 2.5 seconds
+    dispatch(fetchAttendance(30));
     const timer = setTimeout(() => {
       router.replace({
-        pathname: '/(tabs)',
+        pathname: getHomeRouteForUser(user) as any,
         params: { checkedIn: isCheckout ? 'false' : 'true', time: time as string }
       });
     }, 2500);
 
     return () => clearTimeout(timer);
-  }, [router]);
+  }, [router, user, isCheckout, time, dispatch]);
 
   return (
     <SafeAreaView style={styles.safeArea}>

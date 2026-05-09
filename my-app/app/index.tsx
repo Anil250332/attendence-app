@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter, useRootNavigationState } from 'expo-router';
 import { useAppSelector } from '../hooks/useRedux';
+import { getHomeRouteForUser } from '../utils/roles';
 
 export default function Index() {
   const router = useRouter();
@@ -12,15 +13,11 @@ export default function Index() {
     if (!rootNavigationState?.key || isLoading) return;
 
     if (token && user) {
-      const role = user.role?.toLowerCase();
-      const isManager = role === 'super admin' || role === 'manager' || user.permissions?.includes('employees');
-      
-      const target = isManager ? '/(manager-tabs)' : '/(tabs)';
-      router.replace(target);
+      router.replace(getHomeRouteForUser(user) as any);
     } else {
       router.replace('/login');
     }
-  }, [token, user, isLoading, rootNavigationState?.key]);
+  }, [token, user, isLoading, rootNavigationState?.key, router]);
 
   return (
     <View style={styles.container}>

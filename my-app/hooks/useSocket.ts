@@ -55,7 +55,7 @@ export const useSocket = () => {
         dispatch(fetchNotifications());
       });
 
-      socketRef.current.on('notification', (data) => {
+      socketRef.current.on('notification', (data: any) => {
         console.log('Mobile notification received:', data);
         setLastNotification(data);
         

@@ -316,7 +316,7 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.reportCardTitle}>Daily Work Report</Text>
-              <Text style={styles.reportCardSubtitle}>Submit your today's update</Text>
+              <Text style={styles.reportCardSubtitle}>Submit your today&apos;s update</Text>
             </View>
           </View>
           <Feather name="chevron-right" size={rf(20)} color="#61005A" />

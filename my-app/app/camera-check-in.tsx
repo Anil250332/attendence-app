@@ -147,24 +147,12 @@ export default function CameraCheckInScreen() {
         { compress: 0.4, format: ImageManipulator.SaveFormat.JPEG }
       );
 
-      // 3. Prepare FormData
-      const formData = new FormData();
-      formData.append('location', locationString);
-      formData.append('type', isCheckout ? 'OUT' : 'IN');
-
-      const localUri = manipulatedImage.uri;
-      const filename = `attendance-${Date.now()}.jpg`; 
-      const mimeType = 'image/jpeg';
-
-      // @ts-ignore
-      formData.append('photo', {
-        uri: localUri,
-        name: filename,
-        type: mimeType,
-      });
-
-      // 4. Submit
-      const resultAction = await dispatch(submitAttendance(formData));
+      // 3. Submit
+      const resultAction = await dispatch(submitAttendance({
+        photoUri: manipulatedImage.uri,
+        location: locationString,
+        type: isCheckout ? 'OUT' : 'IN'
+      }));
       
       if (submitAttendance.fulfilled.match(resultAction)) {
         router.replace({

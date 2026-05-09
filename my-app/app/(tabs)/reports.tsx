@@ -92,7 +92,7 @@ export default function ReportsScreen() {
         <View style={styles.todayCard}>
           <View style={styles.todayMain}>
             <View>
-              <Text style={styles.todayLabel}>Today's Update</Text>
+              <Text style={styles.todayLabel}>Today&apos;s Update</Text>
               <Text style={styles.todayDate}>{todayStatus?.date || '--'}</Text>
             </View>
             <StatusBadge status={todayReport?.status || 'Not Submitted'} big />

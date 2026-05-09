@@ -124,7 +124,7 @@ export default function NotificationsScreen() {
                 <Feather name="bell-off" size={rf(40)} color="#94A3B8" />
               </View>
               <Text style={styles.emptyTitle}>No new notifications</Text>
-              <Text style={styles.emptySubtitle}>You're all caught up!</Text>
+              <Text style={styles.emptySubtitle}>You&apos;re all caught up!</Text>
             </View>
           }
         />

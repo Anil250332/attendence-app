@@ -11,10 +11,13 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
+import { useAppSelector } from '../hooks/useRedux';
+import { getHomeRouteForUser } from '../utils/roles';
 
 export default function MarkAttendanceScreen() {
   const router = useRouter();
   const { type } = useLocalSearchParams();
+  const { user } = useAppSelector((state) => state.auth);
   const isCheckout = type === 'checkout';
   const [currentTime, setCurrentTime] = useState('');
 
@@ -49,7 +52,7 @@ export default function MarkAttendanceScreen() {
               if (router.canGoBack()) {
                 router.back();
               } else {
-                router.replace('/(tabs)');
+                router.replace(getHomeRouteForUser(user) as any);
               }
             }}
           >
@@ -97,13 +100,13 @@ export default function MarkAttendanceScreen() {
           <View style={styles.instructionsCard}>
             <Text style={styles.instructionsTitle}>How to enable camera:</Text>
             <Text style={styles.instructionBullet}>
-              • Go to your device's Settings
+              Go to your device&apos;s Settings
             </Text>
             <Text style={styles.instructionBullet}>
-              • Find this app and select "Permissions"
+              Find this app and select &quot;Permissions&quot;
             </Text>
             <Text style={styles.instructionBullet}>
-              • Toggle "Camera" to allow access
+              Toggle &quot;Camera&quot; to allow access
             </Text>
           </View>
         </View>

@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, StyleSheet, Animated, ViewStyle } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, Animated, ViewStyle } from 'react-native';
 
 interface SkeletonProps {
   width?: number | string;
@@ -14,7 +14,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   borderRadius = 8, 
   style 
 }) => {
-  const opacity = new Animated.Value(0.3);
+  const opacity = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
     Animated.loop(
@@ -31,13 +31,13 @@ export const Skeleton: React.FC<SkeletonProps> = ({
         }),
       ])
     ).start();
-  }, []);
+  }, [opacity]);
 
   return (
     <Animated.View
       style={[
         styles.skeleton,
-        { width, height, borderRadius, opacity },
+        { width: width as any, height: height as any, borderRadius, opacity },
         style,
       ]}
     />

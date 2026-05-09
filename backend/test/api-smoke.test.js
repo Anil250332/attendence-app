@@ -179,8 +179,8 @@ test('admin login returns a JWT token', async () => {
   );
 
   assert.equal(response.status, 200);
-  assert.ok(response.body.token);
-  token = response.body.token;
+  assert.ok(response.body.data.token);
+  token = response.body.data.token;
 
   const decoded = jwt.verify(token, env.jwtSecret);
   assert.equal(decoded.role, 'Super Admin');
@@ -206,14 +206,14 @@ test('employee endpoints work', async () => {
   assert.equal(response.status, 200);
 
   response = await api('POST', '/api/employees', {
-    empId: 'EMP001',
+    emp_id: 'EMP001',
     name: 'Asha Kumar',
     email: 'asha@example.com',
     password: 'Password@123',
     department: 'Engineering',
     role: 'Developer',
-    joiningDate: '2026-05-03',
-    baseSalary: 60000
+    joining_date: '2026-05-03',
+    base_salary: 60000
   });
   assert.equal(response.status, 201);
 

@@ -44,6 +44,7 @@ async function requestPermissions() {
 
 function AppContent({ onReady }: { onReady: () => void }) {
   const colorScheme = useColorScheme();
+  useSocket(); // Mount socket globally
   
   useEffect(() => {
     requestPermissions();

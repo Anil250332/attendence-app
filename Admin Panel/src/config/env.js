@@ -1,7 +1,7 @@
 const trimTrailingSlash = (value) => (value ? value.replace(/\/+$/, '') : value);
 
 export const BACKEND_URL = trimTrailingSlash(
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001'
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 );
 
 // If VITE_API_URL is provided, we respect it (useful for reverse proxies).

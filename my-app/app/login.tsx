@@ -19,6 +19,7 @@ import { login, clearError } from '../store/slices/authSlice';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
 import { CustomAlert } from '../components/ui/CustomAlert';
 import { CustomButton } from '../components/ui/CustomButton';
+import { getHomeRouteForUser } from '../utils/roles';
 
 const { width, height } = Dimensions.get('window');
 
@@ -42,13 +43,9 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (token && user) {
-      if (user.role === 'Super Admin' || user.role === 'Manager') {
-        router.replace('/(manager-tabs)');
-      } else {
-        router.replace('/(tabs)');
-      }
+      router.replace(getHomeRouteForUser(user) as any);
     }
-  }, [token, user]);
+  }, [token, user, router]);
 
   useEffect(() => {
     if (error) {

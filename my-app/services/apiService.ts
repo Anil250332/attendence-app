@@ -44,13 +44,12 @@ export const apiService = {
   getAttendance: (limit = 30) => api.get('/me/attendance', { params: { limit } }).then(res => res.data),
   getAttendanceLogs: (params: any) => api.get('/attendance', { params }).then(res => res.data),
   markAttendance: async (formData: any) => {
-    // For React Native, sometimes we need to be explicit but careful
     const response = await api.post('/me/attendance', formData, {
+      timeout: 60000,
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'Content-Type': 'multipart/form-data', // Re-enabling as it's often needed in RN Axios 1.x
       },
-      // Important for some Axios versions in RN to prevent automatic transformation
-      transformRequest: (data) => data, 
+      transformRequest: (data) => data, // CRITICAL: Prevent Axios from serializing FormData
     });
     return response.data;
   },

@@ -257,7 +257,7 @@ export default function ForgotPasswordScreen() {
                     onPress={handleRequestOTP}
                     disabled={isLoading}
                   >
-                    <Text style={styles.resendButtonText}>Didn't receive code? Resend OTP</Text>
+                    <Text style={styles.resendButtonText}>Didn&apos;t receive code? Resend OTP</Text>
                   </TouchableOpacity>
                 </>
               )}

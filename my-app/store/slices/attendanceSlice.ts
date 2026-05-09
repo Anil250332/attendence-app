@@ -6,6 +6,8 @@ interface AttendanceLog {
   date: string;
   checkIn: string | null;
   checkOut: string | null;
+  check_in?: string | null;
+  check_out?: string | null;
   status: string;
   workHours: string | null;
 }
@@ -68,8 +70,21 @@ export const fetchAttendanceLogs = createAsyncThunk(
 
 export const submitAttendance = createAsyncThunk(
   'attendance/submit',
-  async (formData: FormData, { dispatch, rejectWithValue }) => {
+  async (payload: { photoUri: string, location: string, type: string }, { dispatch, rejectWithValue }) => {
     try {
+      const formData = new FormData();
+      formData.append('location', payload.location);
+      formData.append('type', payload.type);
+
+      const filename = `attendance-${Date.now()}.jpg`;
+      
+      // @ts-ignore
+      formData.append('photo', {
+        uri: payload.photoUri,
+        name: filename,
+        type: 'image/jpeg',
+      });
+
       const response = await apiService.markAttendance(formData);
       if (response.success) {
         // Auto-update today's log in store

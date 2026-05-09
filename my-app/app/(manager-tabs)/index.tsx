@@ -14,10 +14,10 @@ import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useAppSelector, useAppDispatch } from '../../hooks/useRedux';
-import { apiService } from '../../services/apiService';
-import { getAttendance } from '../../services/me';
+import { fetchAttendance } from '../../store/slices/attendanceSlice';
 import { fetchLeaveSummary } from '../../store/slices/leaveSlice';
 import { fetchNotifications } from '../../store/slices/notificationSlice';
+import { useSocket } from '../../hooks/useSocket';
 import ErrorBanner from '../../components/ui/ErrorBanner';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
@@ -25,91 +25,56 @@ export default function ManagerDashboard() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
+  const { logs, stats: attendanceStats, todayLog, isLoading: attLoading, error: attError } = useAppSelector((state) => state.attendance);
   const { unreadCount } = useAppSelector((state) => state.notifications);
+  const { refreshAllData } = useSocket();
 
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [attendanceState, setAttendanceState] = useState<'none' | 'checked_in' | 'checked_out' | 'on_leave'>('none');
-  const [checkInTime, setCheckInTime] = useState('');
-  const [checkOutTime, setCheckOutTime] = useState('');
-  const [stats, setStats] = useState({
-    today: { present: 0, absent: 0 },
-    pendingLeaves: 0,
-    personalProgress: 0
-  });
-
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      setErrorMessage(null);
-      setLoading(true);
-      
-      // Sync notifications on load
-      dispatch(fetchNotifications());
-
-      const [attendanceRes, leaveSummary] = await Promise.all([
-        getAttendance(30),
-        dispatch(fetchLeaveSummary({})).unwrap(),
-      ]);
-
-      if (attendanceRes.success) {
-        const logs = attendanceRes.data;
-
-        // Calculate personal stats from logs (last 30 days)
-        const present = logs.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
-        const absent = logs.filter((l: any) => l.status === 'Absent').length;
-        const leavesCount = logs.filter((l: any) => l.status === 'Leave').length;
-        const percentage = logs.length > 0 ? Math.round((present / logs.length) * 100) : 0;
-
-        setStats({
-          today: { present, absent },
-          pendingLeaves: leavesCount,
-          personalProgress: percentage
-        });
-
-        // Check today's status using local date
-        const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
-        const todayLog = logs.find((l: any) => l.date === todayStr);
-
-        if (todayLog) {
-          if (todayLog.status === 'Leave') {
-            setAttendanceState('on_leave');
-          } else if (todayLog.checkIn && todayLog.checkOut) {
-            setAttendanceState('checked_out');
-            setCheckInTime(todayLog.checkIn);
-            setCheckOutTime(todayLog.checkOut);
-          } else if (todayLog.checkIn) {
-            setAttendanceState('checked_in');
-            setCheckInTime(todayLog.checkIn);
-          } else {
-            setAttendanceState('none');
-          }
-        } else {
-          setAttendanceState('none');
-        }
-      } else {
-        setErrorMessage(attendanceRes?.message || 'Failed to load attendance');
-      }
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        'Failed to load dashboard';
-      setErrorMessage(message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [dispatch]);
+  const [time, setTime] = useState(new Date());
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+    refreshAllData();
+    const timer = setInterval(() => setTime(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    fetchDashboardData();
+    await refreshAllData();
+    setRefreshing(false);
   };
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayLocal = new Date().toLocaleDateString('en-CA');
+
+  const getAttendanceStatus = () => {
+    const todayLogs = logs.filter(l => {
+      if (!l.date) return false;
+      const logDate = String(l.date).split('T')[0].split(' ')[0];
+      return logDate === todayStr || logDate === todayLocal;
+    });
+
+    const leaveLog = todayLogs.find(l => l.status === 'Leave' || l.status === 'Holiday');
+    if (leaveLog) return leaveLog.status === 'Leave' ? 'on_leave' : 'holiday';
+
+    const activeLog: any = todayLog || todayLogs.find(l => l.checkIn || l.check_in) || todayLogs[0];
+
+    if (!activeLog) return 'none';
+    if (activeLog.status === 'Leave') return 'on_leave';
+    
+    const checkIn = activeLog.checkIn || activeLog.check_in;
+    const checkOut = activeLog.checkOut || activeLog.check_out;
+
+    if (checkIn && checkOut) return 'checked_out';
+    if (checkIn) return 'checked_in';
+    return 'none';
+  };
+
+  const attendanceState = getAttendanceStatus();
+  const currentTodayLog = todayLog || logs.find(l => {
+    const logDate = String(l.date).split('T')[0].split(' ')[0];
+    return logDate === todayStr || logDate === todayLocal;
+  });
 
   const formatDate = () => {
     return new Date().toLocaleDateString('en-US', {
@@ -120,7 +85,7 @@ export default function ManagerDashboard() {
   };
 
   const formatTime = () => {
-    return new Date().toLocaleTimeString('en-US', {
+    return time.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
@@ -158,9 +123,9 @@ export default function ManagerDashboard() {
         </View>
 
         <ErrorBanner
-          title="Couldn't load dashboard"
-          message={errorMessage}
-          onRetry={fetchDashboardData}
+          title="Update Pending"
+          message={attError}
+          onRetry={refreshAllData}
         />
 
         {/* Current Time Card */}
@@ -183,7 +148,7 @@ export default function ManagerDashboard() {
                 </View>
                 <View>
                   <Text style={styles.checkedInTitle}>Checked In</Text>
-                  <Text style={styles.checkedInSubtitle}>Today at {checkInTime}</Text>
+                  <Text style={styles.checkedInSubtitle}>Today at {currentTodayLog?.checkIn || currentTodayLog?.check_in}</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -204,7 +169,7 @@ export default function ManagerDashboard() {
               </View>
               <View>
                 <Text style={[styles.checkedInTitle, { color: '#334155' }]}>Day Completed</Text>
-                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {checkInTime} • Out: {checkOutTime}</Text>
+                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {currentTodayLog?.checkIn || currentTodayLog?.check_in} • Out: {currentTodayLog?.checkOut || currentTodayLog?.check_out}</Text>
               </View>
             </View>
           )}
@@ -235,7 +200,7 @@ export default function ManagerDashboard() {
 
         {/* Stats Grid */}
         <View style={styles.statsContainer}>
-          {loading ? (
+          {attLoading ? (
             <View style={[styles.statCard, { flex: 1, minHeight: verticalScale(100), justifyContent: 'center' }]}>
               <ActivityIndicator color="#61005A" />
             </View>
@@ -243,19 +208,19 @@ export default function ManagerDashboard() {
             <>
               <View style={styles.statCard}>
                 <Feather name="check-circle" size={rf(28)} color="#10B981" style={{ marginBottom: verticalScale(12) }} />
-                <Text style={styles.statNumber}>{stats.today.present}</Text>
+                <Text style={styles.statNumber}>{attendanceStats.present}</Text>
                 <Text style={styles.statLabel}>Present</Text>
               </View>
 
               <View style={styles.statCard}>
                 <Feather name="x-circle" size={rf(28)} color="#EF4444" style={{ marginBottom: verticalScale(12) }} />
-                <Text style={styles.statNumber}>{stats.today.absent}</Text>
+                <Text style={styles.statNumber}>{attendanceStats.absent}</Text>
                 <Text style={styles.statLabel}>Absent</Text>
               </View>
 
               <View style={styles.statCard}>
                 <Feather name="calendar" size={rf(28)} color="#EA580C" style={{ marginBottom: verticalScale(12) }} />
-                <Text style={styles.statNumber}>{stats.pendingLeaves}</Text>
+                <Text style={styles.statNumber}>{attendanceStats.leaves}</Text>
                 <Text style={styles.statLabel}>Leaves</Text>
               </View>
             </>
@@ -304,7 +269,7 @@ export default function ManagerDashboard() {
           <View style={styles.progressRow}>
             <View>
               <Text style={styles.progressLabel}>This Month</Text>
-              <Text style={styles.progressValue}>{stats.personalProgress}% Attendance</Text>
+              <Text style={styles.progressValue}>{attendanceStats.percentage}% Attendance</Text>
             </View>
             <View style={styles.progressIconBg}>
               <Feather name="trending-up" size={rf(24)} color="#FFFFFF" />
@@ -312,7 +277,7 @@ export default function ManagerDashboard() {
           </View>
           {/* Padding for tab bar */}
           <View style={styles.progressBarContainer}>
-            <View style={[styles.progressBarFill, { width: `${stats.personalProgress}%` }]} />
+            <View style={[styles.progressBarFill, { width: `${attendanceStats.percentage}%` }]} />
           </View>
         </View>
 

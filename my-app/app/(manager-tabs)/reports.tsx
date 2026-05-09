@@ -167,7 +167,7 @@ export default function ManagerReportsScreen() {
         ) : null}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Today's Status</Text>
+          <Text style={styles.sectionTitle}>Today&apos;s Status</Text>
           <Text style={styles.sectionMeta}>{managerToday?.data?.length || 0} Members</Text>
         </View>
 

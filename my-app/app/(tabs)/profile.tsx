@@ -179,17 +179,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
           <View style={styles.itemDivider} />
 
-          {/* Item 4 */}
-          <TouchableOpacity style={styles.infoRow} activeOpacity={0.7}>
-            <View style={styles.iconWrapper}>
-              <Feather name="map-pin" size={rf(18)} color="#475569" />
-            </View>
-            <View style={styles.infoTextContainer}>
-              <Text style={styles.infoLabel}>Location</Text>
-              <Text style={styles.infoValue}>{user?.location || 'Not provided'}</Text>
-            </View>
-            <Feather name="chevron-right" size={rf(20)} color="#CBD5E1" />
-          </TouchableOpacity>
+
           <View style={styles.itemDivider} />
 
           {/* Item 5 */}

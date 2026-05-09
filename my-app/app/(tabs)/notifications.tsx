@@ -96,7 +96,7 @@ export default function NotificationsScreen() {
               <Feather name="bell-off" size={rf(40)} color="#94A3B8" />
             </View>
             <Text style={styles.emptyText}>No notifications yet</Text>
-            <Text style={styles.emptySubtext}>We'll notify you when something important happens.</Text>
+            <Text style={styles.emptySubtext}>We&apos;ll notify you when something important happens.</Text>
           </View>
         ) : (
           <FlatList
