@@ -1,8 +1,16 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
 const { query, transaction } = require('../config/db');
 const { env } = require('../config/env');
 const { writeAudit } = require('./audit.service');
+const { 
+  findUserByEmail, 
+  saveOTP, 
+  verifyOTP, 
+  deleteOTP, 
+  updatePassword 
+} = require('../repositories/auth.repository');
 
 async function loginAdmin(email, password) {
   // 1. Try to find in admins table
@@ -146,4 +154,88 @@ async function logoutAdmin(userId, isEmployee) {
   });
 }
 
-module.exports = { loginAdmin, logoutAdmin };
+async function sendOTPEmail(email, otp) {
+  if (!env.smtp.user || !env.smtp.pass) {
+    console.log('SMTP credentials not configured. OTP for', email, 'is:', otp);
+    return;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: env.smtp.host,
+    port: env.smtp.port,
+    secure: env.smtp.port === 465,
+    auth: {
+      user: env.smtp.user,
+      pass: env.smtp.pass
+    }
+  });
+
+  const mailOptions = {
+    from: env.smtp.from,
+    to: email,
+    subject: 'Password Reset OTP - Attendance App',
+    text: `Your OTP for password reset is: ${otp}. It will expire in 10 minutes.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;">
+        <h2 style="color: #61005A; text-align: center;">Attendance App</h2>
+        <p>Hello,</p>
+        <p>You requested to reset your password. Please use the following One-Time Password (OTP) to proceed:</p>
+        <div style="background-color: #f4f4f4; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #61005A; border-radius: 5px; margin: 20px 0;">
+          ${otp}
+        </div>
+        <p>This OTP is valid for 10 minutes. If you did not request this, please ignore this email.</p>
+        <p>Regards,<br>Team Attendance App</p>
+      </div>
+    `
+  };
+
+  await transporter.sendMail(mailOptions);
+}
+
+async function requestPasswordReset(email) {
+  const user = await findUserByEmail(email);
+  if (!user) {
+    const error = new Error('No user found with this email address.');
+    error.status = 404;
+    throw error;
+  }
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
+
+  await saveOTP(email, otp, expiresAt);
+  await sendOTPEmail(email, otp);
+
+  return { email };
+}
+
+async function resetUserPassword(email, otp, newPassword) {
+  const isValid = await verifyOTP(email, otp);
+  if (!isValid) {
+    const error = new Error('Invalid or expired OTP.');
+    error.status = 400;
+    throw error;
+  }
+
+  const user = await findUserByEmail(email);
+  if (!user) {
+    const error = new Error('User account not found.');
+    error.status = 404;
+    throw error;
+  }
+
+  const salt = await bcrypt.genSalt(env.bcryptRounds);
+  const passwordHash = await bcrypt.hash(newPassword, salt);
+
+  await updatePassword(email, user.userType, passwordHash);
+  await deleteOTP(email);
+
+  return { success: true };
+}
+
+module.exports = { 
+  loginAdmin, 
+  logoutAdmin,
+  requestPasswordReset,
+  resetUserPassword
+};

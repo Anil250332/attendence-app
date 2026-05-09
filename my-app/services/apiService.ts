@@ -36,6 +36,8 @@ api.interceptors.response.use(
 export const apiService = {
   // Auth
   login: (data: any) => api.post('/auth/login', data),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }).then(res => res.data),
+  resetPassword: (data: any) => api.post('/auth/reset-password', data).then(res => res.data),
 
   // Profile & Attendance
   getProfile: () => api.get('/me/profile').then(res => res.data),

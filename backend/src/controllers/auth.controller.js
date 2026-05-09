@@ -1,4 +1,9 @@
-const { loginAdmin, logoutAdmin } = require('../services/auth.service');
+const { 
+  loginAdmin, 
+  logoutAdmin,
+  requestPasswordReset,
+  resetUserPassword
+} = require('../services/auth.service');
 
 async function login(req, res, next) {
   try {
@@ -25,4 +30,36 @@ async function logout(req, res, next) {
   }
 }
 
-module.exports = { login, logout };
+async function forgotPassword(req, res, next) {
+  try {
+    const data = await requestPasswordReset(req.body.email);
+    res.json({
+      success: true,
+      message: "OTP sent to your email",
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function resetPassword(req, res, next) {
+  try {
+    const { email, otp, newPassword } = req.body;
+    const data = await resetUserPassword(email, otp, newPassword);
+    res.json({
+      success: true,
+      message: "Password reset successful",
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { 
+  login, 
+  logout,
+  forgotPassword,
+  resetPassword
+};

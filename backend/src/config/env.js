@@ -1,4 +1,5 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -13,7 +14,14 @@ const env = {
   jwtSecret: process.env.JWT_SECRET || 'development-only-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 10),
-  officeStartTime: process.env.OFFICE_START_TIME || '09:30'
+  officeStartTime: process.env.OFFICE_START_TIME || '09:30',
+  smtp: {
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 587),
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    from: process.env.SMTP_FROM || 'Attendance App <noreply@attendanceapp.com>'
+  }
 };
 
 module.exports = { env };
