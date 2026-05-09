@@ -10,13 +10,18 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Alert,
+  ImageBackground,
+  Image,
+  Dimensions,
 } from 'react-native';
-import { Feather, FontAwesome5 } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { login, clearError } from '../store/slices/authSlice';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
+
+const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -25,8 +30,8 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'Employee' | 'Manager'>('Employee');
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (token && user) {
@@ -40,7 +45,6 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (error) {
-      // Direct Alert call as requested
       Alert.alert(
         'Login Failed',
         error,
@@ -58,317 +62,302 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={styles.content}>
-          {/* Header Icon */}
-          <View style={styles.headerIconContainer}>
-            <View style={styles.headerIconBg}>
-              <FontAwesome5 name="sign-in-alt" size={rf(32)} color="#FFFFFF" />
-            </View>
-          </View>
-
-          {/* Titles */}
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to mark your attendance</Text>
-
-          {/* Visual Error Message */}
-          {error && (
-            <View style={styles.errorBanner}>
-              <Feather name="alert-circle" size={rf(18)} color="#EF4444" />
-              <Text style={styles.errorBannerText}>{error}</Text>
-            </View>
-          )}
-
-          {/* Form Card */}
-          <View style={styles.card}>
-            {/* Email Field */}
-            <View style={styles.inputGroup}>
-              <View style={styles.labelContainer}>
-                <Feather name="user" size={rf(16)} color="#475569" />
-                <Text style={styles.label}>Email</Text>
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your email"
-                placeholderTextColor="#94A3B8"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
-
-            {/* Password Field */}
-            <View style={styles.inputGroup}>
-              <View style={styles.labelContainer}>
-                <Feather name="lock" size={rf(16)} color="#475569" />
-                <Text style={styles.label}>Password</Text>
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                placeholderTextColor="#94A3B8"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
-            </View>
-
-            {/* Options Row */}
-            <View style={styles.optionsRow}>
-              <TouchableOpacity
-                style={styles.checkboxContainer}
-                onPress={() => setRememberMe(!rememberMe)}
-                activeOpacity={0.7}
-              >
-                <Feather
-                  name={rememberMe ? 'check-square' : 'square'}
-                  size={rf(18)}
-                  color={rememberMe ? '#61005A' : '#94A3B8'}
+    <ImageBackground 
+      source={require('../assets/images/bg.png')} 
+      style={styles.backgroundImage}
+      resizeMode="cover"
+    >
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.content}>
+            {/* Logo Section */}
+            <View style={styles.logoContainer}>
+              <View style={styles.logoGlass}>
+                <Image 
+                  source={require('../assets/images/fav.png')} 
+                  style={styles.logoImage}
+                  resizeMode="contain"
                 />
-                <Text style={styles.rememberText}>Remember me</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/forgot-password')}>
-                <Text style={styles.forgotText}>Forgot password?</Text>
+              </View>
+            </View>
+
+            {/* Titles */}
+            <Text style={styles.title}>Welcome Back</Text>
+            <Text style={styles.subtitle}>Sign in to access your portal</Text>
+
+            {/* Dark Glassmorphism Card */}
+            <View style={styles.glassCard}>
+              {/* Email Field */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Email Address</Text>
+                <View style={styles.inputWrapper}>
+                  <Feather name="mail" size={rf(18)} color="rgba(255,255,255,0.7)" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="name@company.com"
+                    placeholderTextColor="rgba(255,255,255,0.4)"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                </View>
+              </View>
+
+              {/* Password Field */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Password</Text>
+                <View style={styles.inputWrapper}>
+                  <Feather name="lock" size={rf(18)} color="rgba(255,255,255,0.7)" style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="••••••••"
+                    placeholderTextColor="rgba(255,255,255,0.4)"
+                    secureTextEntry={!showPassword}
+                    value={password}
+                    onChangeText={setPassword}
+                  />
+                  <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    <Feather 
+                      name={showPassword ? "eye" : "eye-off"} 
+                      size={rf(18)} 
+                      color="rgba(255,255,255,0.7)" 
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Options Row */}
+              <View style={styles.optionsRow}>
+                <TouchableOpacity
+                  style={styles.checkboxContainer}
+                  onPress={() => setRememberMe(!rememberMe)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.checkbox, rememberMe && styles.checkboxActive]}>
+                    {rememberMe && <Feather name="check" size={rf(12)} color="#FFFFFF" />}
+                  </View>
+                  <Text style={styles.rememberText}>Remember me</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => router.push('/forgot-password')}>
+                  <Text style={styles.forgotText}>Forgot Password?</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Modern Gradient-Style Button */}
+              <TouchableOpacity
+                style={[styles.signInButton, isLoading && { opacity: 0.8 }]}
+                activeOpacity={0.8}
+                onPress={handleLogin}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text style={styles.signInButtonText}>Sign In</Text>
+                    <View style={styles.buttonIconBg}>
+                      <Feather name="arrow-right" size={rf(16)} color="#61005A" />
+                    </View>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
 
-
+            {/* Bottom Help Text */}
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Need help signing in? </Text>
+              <TouchableOpacity>
+                <Text style={styles.contactText}>Contact HR</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-
-          {/* Sign In Button */}
-          <TouchableOpacity
-            style={[styles.signInButton, isLoading && { opacity: 0.8 }]}
-            activeOpacity={0.8}
-            onPress={handleLogin}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.signInButtonText}>Sign In</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  backgroundImage: {
+    flex: 1,
+    width: width,
+    height: height,
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F4FF',
+    backgroundColor: 'rgba(45, 23, 42, 0.4)', 
   },
   container: {
     flex: 1,
   },
   content: {
     flex: 1,
-    paddingHorizontal: wp(6),
+    paddingHorizontal: wp(8),
     justifyContent: 'center',
-    paddingBottom: verticalScale(40),
   },
-  headerIconContainer: {
+  logoContainer: {
     alignItems: 'center',
-    marginBottom: verticalScale(24),
+    marginBottom: verticalScale(25),
   },
-  headerIconBg: {
-    width: scale(80),
-    height: scale(80),
-    backgroundColor: '#61005A',
-    borderRadius: scale(24),
+  logoGlass: {
+    width: scale(90),
+    height: scale(90),
+    borderRadius: scale(25),
     justifyContent: 'center',
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#61005A',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 8,
-      },
-      web: {
-        boxShadow: '0 8px 12px rgba(97, 0, 90, 0.3)',
-      }
-    }),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  logoImage: {
+    width: '70%',
+    height: '70%',
   },
   title: {
-    fontSize: rf(28),
-    fontWeight: '700',
-    color: '#0F172A',
+    fontSize: rf(32),
+    fontWeight: '900',
+    color: '#FFFFFF',
     textAlign: 'center',
-    marginBottom: verticalScale(8),
+    letterSpacing: 0.5,
   },
   subtitle: {
-    fontSize: rf(16),
-    color: '#64748B',
+    fontSize: rf(15),
+    color: 'rgba(255, 255, 255, 0.6)',
     textAlign: 'center',
-    marginBottom: verticalScale(32),
+    marginTop: verticalScale(6),
+    marginBottom: verticalScale(35),
+    fontWeight: '500',
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: scale(24),
-    padding: moderateScale(24),
-    ...Platform.select({
-      ios: {
-        shadowColor: '#94A3B8',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.1,
-        shadowRadius: 20,
-      },
-      android: {
-        elevation: 5,
-      },
-      web: {
-        boxShadow: '0 10px 20px rgba(148, 163, 184, 0.1)',
-      }
-    }),
-    marginBottom: verticalScale(24),
+  glassCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.10)', // Real glass transparency
+    borderRadius: scale(35),
+    padding: moderateScale(28),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.3,
+    shadowRadius: 30,
+    elevation: 10,
+    backdropFilter: 'blur(20px)', // For web support
   },
   inputGroup: {
-    marginBottom: verticalScale(20),
-  },
-  labelContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: verticalScale(8),
+    marginBottom: verticalScale(18),
   },
   label: {
-    fontSize: rf(14),
-    fontWeight: '500',
-    color: '#334155',
-    marginLeft: scale(8),
+    fontSize: rf(13),
+    fontWeight: '700',
+    color: '#F1F5F9',
+    marginBottom: verticalScale(10),
+    marginLeft: scale(4),
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: scale(18),
+    paddingHorizontal: wp(4),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  inputIcon: {
+    marginRight: scale(12),
   },
   input: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: scale(12),
-    paddingHorizontal: wp(4),
-    paddingVertical: verticalScale(14),
-    fontSize: rf(16),
-    color: '#0F172A',
+    flex: 1,
+    paddingVertical: verticalScale(16),
+    fontSize: rf(15),
+    color: '#FFFFFF',
+    fontWeight: '500',
   },
   optionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: verticalScale(24),
+    marginBottom: verticalScale(30),
   },
   checkboxContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  rememberText: {
-    marginLeft: scale(8),
-    fontSize: rf(14),
-    color: '#475569',
-  },
-  forgotText: {
-    fontSize: rf(14),
-    color: '#61005A',
-    fontWeight: '500',
-  },
-  roleContainer: {
-    marginTop: verticalScale(4),
-  },
-  roleLabel: {
-    fontSize: rf(14),
-    fontWeight: '500',
-    color: '#334155',
-    marginBottom: verticalScale(12),
-  },
-  roleButtonsContainer: {
-    flexDirection: 'row',
-    gap: scale(12),
-  },
-  roleButton: {
-    flex: 1,
-    paddingVertical: verticalScale(12),
+  checkbox: {
+    width: scale(20),
+    height: scale(20),
+    borderRadius: scale(7),
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
     alignItems: 'center',
-    borderRadius: scale(8),
-    borderWidth: 1,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
-  roleButtonActive: {
-    backgroundColor: '#FCE7FC',
-    borderColor: '#DFA6DF',
+  checkboxActive: {
+    backgroundColor: '#8B5CF6', 
+    borderColor: '#8B5CF6',
   },
-  roleButtonInactive: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-  },
-  roleButtonText: {
-    fontSize: rf(15),
-    fontWeight: '500',
-  },
-  roleButtonTextActive: {
-    color: '#61005A',
+  rememberText: {
+    marginLeft: scale(10),
+    fontSize: rf(13),
+    color: 'rgba(255, 255, 255, 0.7)',
     fontWeight: '600',
   },
-  roleButtonTextInactive: {
-    color: '#64748B',
+  forgotText: {
+    fontSize: rf(13),
+    color: '#C084FC', // Light purple for links
+    fontWeight: '700',
   },
   signInButton: {
-    backgroundColor: '#61005A',
-    borderRadius: scale(16),
-    paddingVertical: verticalScale(18),
+    backgroundColor: '#61005A', // Base color matching logo/bg
+    borderRadius: scale(20),
+    paddingVertical: verticalScale(16),
+    flexDirection: 'row',
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#61005A',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 6,
-      },
-      web: {
-        boxShadow: '0 6px 10px rgba(97, 0, 90, 0.3)',
-      }
-    }),
-    marginBottom: verticalScale(32),
+    justifyContent: 'center',
+    shadowColor: '#61005A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)', 
   },
   signInButtonText: {
     color: '#FFFFFF',
-    fontSize: rf(16),
-    fontWeight: '600',
+    fontSize: rf(17),
+    fontWeight: '900',
+    letterSpacing: 0.5,
   },
-  bottomTextContainer: {
+  buttonIconBg: {
+    width: scale(28),
+    height: scale(28),
+    borderRadius: scale(14),
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: scale(12),
+  },
+  footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
+    marginTop: verticalScale(35),
   },
-  bottomText: {
+  footerText: {
     fontSize: rf(14),
-    color: '#64748B',
-  },
-  contactHRText: {
-    fontSize: rf(14),
-    color: '#61005A',
-    fontWeight: '600',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    padding: moderateScale(12),
-    borderRadius: scale(12),
-    marginBottom: verticalScale(20),
-    borderWidth: 1,
-    borderColor: '#FEE2E2',
-  },
-  errorBannerText: {
-    color: '#EF4444',
-    fontSize: rf(14),
+    color: 'rgba(255, 255, 255, 0.5)',
     fontWeight: '500',
-    marginLeft: scale(8),
-    flex: 1,
+  },
+  contactText: {
+    fontSize: rf(14),
+    color: '#FFFFFF',
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
 });

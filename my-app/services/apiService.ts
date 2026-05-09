@@ -42,6 +42,15 @@ export const apiService = {
   getAttendance: (limit = 30) => api.get('/me/attendance', { params: { limit } }).then(res => res.data),
   markAttendance: (formData: FormData) => api.post('/me/attendance', formData).then(res => res.data),
 
+  // Daily Reports
+  getTodayReportStatus: () => api.get('/daily-reports/me/today').then(res => res.data),
+  getMyDailyReports: (params: any = {}) => api.get('/daily-reports/me', { params }).then(res => res.data),
+  submitTodayReport: (data: any) => api.post('/daily-reports/me/today', data).then(res => res.data),
+  getManagerDailyReports: (params: any = {}) => api.get('/daily-reports/manager', { params }).then(res => res.data),
+  getManagerTodayReports: () => api.get('/daily-reports/manager/today').then(res => res.data),
+  getManagerDailyReport: (id: string | number) => api.get(`/daily-reports/manager/${id}`).then(res => res.data),
+  enableTodayReport: (data: any) => api.post('/daily-reports/manager/enable', data).then(res => res.data),
+
   // Leaves
   getLeaves: (params: any) => api.get('/leaves', { params }).then(res => res.data),
   createLeave: (data: any) => api.post('/leaves', data).then(res => res.data),

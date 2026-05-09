@@ -17,14 +17,16 @@ import { useAppSelector, useAppDispatch } from '../../hooks/useRedux';
 import { apiService } from '../../services/apiService';
 import { getAttendance } from '../../services/me';
 import { fetchLeaveSummary } from '../../store/slices/leaveSlice';
+import { fetchNotifications } from '../../store/slices/notificationSlice';
 import ErrorBanner from '../../components/ui/ErrorBanner';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
 export default function ManagerDashboard() {
   const router = useRouter();
-  const { user } = useAppSelector((state) => state.auth);
-
   const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
+  const { unreadCount } = useAppSelector((state) => state.notifications);
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -36,21 +38,19 @@ export default function ManagerDashboard() {
     pendingLeaves: 0,
     personalProgress: 0
   });
-  const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchDashboardData = useCallback(async () => {
     try {
       setErrorMessage(null);
       setLoading(true);
-      const [attendanceRes, notifRes, leaveSummary] = await Promise.all([
+      
+      // Sync notifications on load
+      dispatch(fetchNotifications());
+
+      const [attendanceRes, leaveSummary] = await Promise.all([
         getAttendance(30),
-        apiService.getNotifications(),
         dispatch(fetchLeaveSummary({})).unwrap(),
       ]);
-
-      if (notifRes.success) {
-        setUnreadCount(notifRes.data.length);
-      }
 
       if (attendanceRes.success) {
         const logs = attendanceRes.data;

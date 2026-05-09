@@ -5,8 +5,10 @@ const { initSocket } = require('./services/socket.service');
 
 async function start() {
   await testConnection();
-  const { initNotificationsTable } = require('./config/init-db');
+  const { ensureAuditEmployeeColumn, initNotificationsTable, initDailyReportTables } = require('./config/init-db');
+  await ensureAuditEmployeeColumn();
   await initNotificationsTable();
+  await initDailyReportTables();
 
   const app = createApp();
   const server = app.listen(env.port, '0.0.0.0', () => {

@@ -124,13 +124,62 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   entity_id BIGINT UNSIGNED NOT NULL,
   action VARCHAR(80) NOT NULL,
   admin_id BIGINT UNSIGNED,
+  employee_id BIGINT UNSIGNED,
   old_value JSON,
   new_value JSON,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_audit_module_entity (module, entity_id),
+  KEY idx_audit_employee (employee_id),
   CONSTRAINT fk_audit_admin
     FOREIGN KEY (admin_id) REFERENCES admins(id)
+    ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS daily_report_overrides (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  employee_id BIGINT UNSIGNED NOT NULL,
+  manager_id BIGINT UNSIGNED NOT NULL,
+  report_date DATE NOT NULL,
+  enabled_until DATETIME NOT NULL,
+  reason TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_daily_report_override_employee_date (employee_id, report_date),
+  KEY idx_daily_report_override_manager_date (manager_id, report_date),
+  CONSTRAINT fk_daily_report_override_employee
+    FOREIGN KEY (employee_id) REFERENCES employees(id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_daily_report_override_manager
+    FOREIGN KEY (manager_id) REFERENCES employees(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS daily_reports (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  employee_id BIGINT UNSIGNED NOT NULL,
+  manager_id BIGINT UNSIGNED,
+  report_date DATE NOT NULL,
+  assigned_task TEXT NOT NULL,
+  completed_work TEXT NOT NULL,
+  pending_work TEXT NOT NULL,
+  status ENUM('Submitted', 'Seen') NOT NULL DEFAULT 'Submitted',
+  seen_at TIMESTAMP NULL,
+  seen_by_manager_id BIGINT UNSIGNED NULL,
+  submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_daily_reports_employee_date (employee_id, report_date),
+  KEY idx_daily_reports_manager_date (manager_id, report_date),
+  KEY idx_daily_reports_date_status (report_date, status),
+  CONSTRAINT fk_daily_reports_employee
+    FOREIGN KEY (employee_id) REFERENCES employees(id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_daily_reports_manager
+    FOREIGN KEY (manager_id) REFERENCES employees(id)
+    ON DELETE SET NULL,
+  CONSTRAINT fk_daily_reports_seen_by_manager
+    FOREIGN KEY (seen_by_manager_id) REFERENCES employees(id)
     ON DELETE SET NULL
 );
 
@@ -140,7 +189,7 @@ SELECT
   'admin@example.com',
   '$2a$10$wY4s/pKr8icXHXdPLjuvkOu80woI/ikLMds.2UrAz0tj2Jw8kILmm',
   'Super Admin',
-  JSON_ARRAY('employees', 'attendance', 'leaves', 'salary', 'admins')
+  JSON_ARRAY('employees', 'attendance', 'leaves', 'salary', 'admins', 'reports')
 WHERE NOT EXISTS (
   SELECT 1 FROM admins WHERE email = 'admin@example.com'
 );

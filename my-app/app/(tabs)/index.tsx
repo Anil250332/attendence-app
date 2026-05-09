@@ -13,99 +13,47 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { apiService } from '../../services/apiService';
 import ErrorBanner from '../../components/ui/ErrorBanner';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
+import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
+import { useSocket } from '../../hooks/useSocket';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const { refreshAllData } = useSocket();
+  
+  // Centralized Redux Selectors
+  const { user } = useAppSelector((state) => state.auth);
+  const { logs, stats, todayLog, isLoading, error } = useAppSelector((state) => state.attendance);
+  const { unreadCount } = useAppSelector((state) => state.notifications);
+  
   const [refreshing, setRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [userData, setUserData] = useState<any>(null);
-  const [attendanceState, setAttendanceState] = useState<'none' | 'checked_in' | 'checked_out' | 'on_leave'>('none');
-  const [checkInTime, setCheckInTime] = useState('');
-  const [checkOutTime, setCheckOutTime] = useState('');
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const loadData = async () => {
-    setErrorMessage(null);
-    try {
-      const [profileRes, attendanceRes, notifRes] = await Promise.all([
-        apiService.getProfile(),
-        apiService.getAttendance(30),
-        apiService.getNotifications()
-      ]);
-
-      if (notifRes.success) {
-        setUnreadCount(notifRes.data.length);
-      }
-
-      if (profileRes.success) {
-        setUserData(profileRes.data);
-      } else {
-        setErrorMessage(profileRes?.message || 'Failed to load profile');
-      }
-
-      if (attendanceRes.success) {
-        const logs = attendanceRes.data;
-        const present = logs.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
-        const absent = logs.filter((l: any) => l.status === 'Absent').length;
-        const leavesCount = logs.filter((l: any) => l.status === 'Leave').length;
-        const percentage = logs.length > 0 ? Math.round((present / logs.length) * 100) : 0;
-
-        setAttendanceStats({ present, absent, leaves: leavesCount, percentage });
-
-        // Check today's status using local date
-        const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
-        const todayLog = logs.find((l: any) => l.date === todayStr);
-
-        if (todayLog) {
-          if (todayLog.status === 'Leave') {
-            setAttendanceState('on_leave');
-          } else if (todayLog.checkIn && todayLog.checkOut) {
-            setAttendanceState('checked_out');
-            setCheckInTime(todayLog.checkIn);
-            setCheckOutTime(todayLog.checkOut);
-          } else if (todayLog.checkIn) {
-            setAttendanceState('checked_in');
-            setCheckInTime(todayLog.checkIn);
-          } else if (['Present', 'Late', 'WFH', 'HalfDay'].includes(todayLog.status)) {
-            setAttendanceState('already_marked');
-          } else {
-            setAttendanceState('none');
-          }
-        } else {
-          setAttendanceState('none');
-        }
-      }
-      else {
-        setErrorMessage(attendanceRes?.message || 'Failed to load attendance');
-      }
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        'Failed to load dashboard data';
-      setErrorMessage(message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  const [attendanceStats, setAttendanceStats] = useState({ present: 0, absent: 0, leaves: 0, percentage: 0 });
 
   useEffect(() => {
-    loadData();
+    // Initial Load
+    refreshAllData();
   }, []);
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    loadData();
+    await refreshAllData();
+    setRefreshing(false);
   };
 
-  if (loading) {
+  // Determine Attendance State from Redux todayLog
+  const getAttendanceStatus = () => {
+    if (!todayLog) return 'none';
+    if (todayLog.status === 'Leave') return 'on_leave';
+    if (todayLog.checkIn && todayLog.checkOut) return 'checked_out';
+    if (todayLog.checkIn) return 'checked_in';
+    if (['Present', 'Late', 'WFH', 'HalfDay'].includes(todayLog.status)) return 'already_marked';
+    return 'none';
+  };
+
+  const attendanceState = getAttendanceStatus();
+
+  if (isLoading && !refreshing && logs.length === 0) {
     return (
       <View style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color="#61005A" />
@@ -127,7 +75,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.greeting}>Good Morning, {userData?.name?.split(' ')[0] || 'Employee'}!</Text>
+              <Text style={styles.greeting}>Good Morning, {user?.name?.split(' ')[0] || 'Employee'}!</Text>
               <Text style={styles.dateText}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
             </View>
             <TouchableOpacity 
@@ -142,11 +90,13 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <ErrorBanner
-          title="Couldn't load dashboard"
-          message={errorMessage}
-          onRetry={loadData}
-        />
+        {error && (
+          <ErrorBanner
+            title="Update Pending"
+            message={error}
+            onRetry={refreshAllData}
+          />
+        )}
 
         {/* Current Time Card */}
         <View style={styles.timeCard}>
@@ -168,7 +118,7 @@ export default function HomeScreen() {
                 </View>
                 <View>
                   <Text style={styles.checkedInTitle}>Checked In</Text>
-                  <Text style={styles.checkedInSubtitle}>Today at {checkInTime}</Text>
+                  <Text style={styles.checkedInSubtitle}>Today at {todayLog?.checkIn}</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -189,7 +139,7 @@ export default function HomeScreen() {
               </View>
               <View>
                 <Text style={[styles.checkedInTitle, { color: '#334155' }]}>Day Completed</Text>
-                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {checkInTime} • Out: {checkOutTime}</Text>
+                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {todayLog?.checkIn} • Out: {todayLog?.checkOut}</Text>
               </View>
             </View>
           )}
@@ -237,7 +187,7 @@ export default function HomeScreen() {
             <View style={styles.iconWrapper}>
               <Feather name="check-circle" size={rf(24)} color="#10B981" />
             </View>
-            <Text style={styles.statValue}>{attendanceStats.present}</Text>
+            <Text style={styles.statValue}>{stats.present}</Text>
             <Text style={styles.statLabel}>Present</Text>
           </View>
 
@@ -246,7 +196,7 @@ export default function HomeScreen() {
             <View style={styles.iconWrapper}>
               <Feather name="x-circle" size={rf(24)} color="#EF4444" />
             </View>
-            <Text style={styles.statValue}>{attendanceStats.absent}</Text>
+            <Text style={styles.statValue}>{stats.absent}</Text>
             <Text style={styles.statLabel}>Absent</Text>
           </View>
 
@@ -255,7 +205,7 @@ export default function HomeScreen() {
             <View style={styles.iconWrapper}>
               <Feather name="calendar" size={rf(24)} color="#F97316" />
             </View>
-            <Text style={styles.statValue}>{attendanceStats.leaves}</Text>
+            <Text style={styles.statValue}>{stats.leaves}</Text>
             <Text style={styles.statLabel}>Leaves</Text>
           </View>
         </View>
@@ -299,6 +249,24 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Submit Report Quick Access */}
+        <TouchableOpacity 
+          style={styles.reportQuickCard} 
+          activeOpacity={0.9}
+          onPress={() => router.push('/reports')}
+        >
+          <View style={styles.reportCardInfo}>
+            <View style={styles.reportIconBg}>
+              <Feather name="clipboard" size={rf(20)} color="#61005A" />
+            </View>
+            <View>
+              <Text style={styles.reportCardTitle}>Daily Work Report</Text>
+              <Text style={styles.reportCardSubtitle}>Submit your today's update</Text>
+            </View>
+          </View>
+          <Feather name="chevron-right" size={rf(20)} color="#61005A" />
+        </TouchableOpacity>
+
         {/* This Month Progress Card */}
         <View style={styles.progressCard}>
           <View style={styles.progressHeaderRow}>
@@ -307,11 +275,11 @@ export default function HomeScreen() {
               <Feather name="trending-up" size={rf(18)} color="#FFFFFF" />
             </View>
           </View>
-          <Text style={styles.progressValue}>{attendanceStats.percentage}% Attendance</Text>
+          <Text style={styles.progressValue}>{stats.percentage}% Attendance</Text>
 
           <View style={styles.progressBarWrapper}>
             <View style={styles.progressBarBackground}>
-              <View style={[styles.progressBarFill, { width: `${attendanceStats.percentage}%` }]} />
+              <View style={[styles.progressBarFill, { width: `${stats.percentage}%` }]} />
             </View>
           </View>
         </View>
@@ -568,6 +536,51 @@ const styles = StyleSheet.create({
         boxShadow: '0 8px 16px rgba(97, 0, 90, 0.3)',
       }
     }),
+  },
+  reportQuickCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: scale(20),
+    padding: moderateScale(18),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: verticalScale(20),
+    borderWidth: 1,
+    borderColor: '#F1E7F5',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#61005A',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  reportCardInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(14),
+  },
+  reportIconBg: {
+    width: scale(44),
+    height: scale(44),
+    borderRadius: scale(12),
+    backgroundColor: '#F5E8F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportCardTitle: {
+    fontSize: rf(15),
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  reportCardSubtitle: {
+    fontSize: rf(12),
+    color: '#64748B',
+    marginTop: verticalScale(2),
   },
   progressHeaderRow: {
     flexDirection: 'row',

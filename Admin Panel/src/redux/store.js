@@ -8,6 +8,7 @@ import auditReducer from './slices/auditSlice';
 import settingsReducer from './slices/settingsSlice';
 import reportReducer from './slices/reportSlice';
 import adminReducer from './slices/adminSlice';
+import dailyReportReducer from './slices/dailyReportSlice';
 
 const store = configureStore({
   reducer: {
@@ -20,6 +21,7 @@ const store = configureStore({
     settings: settingsReducer,
     reports: reportReducer,
     admins: adminReducer,
+    dailyReports: dailyReportReducer,
   },
 });
 

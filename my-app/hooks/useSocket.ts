@@ -1,17 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client/dist/socket.io.js';
-import { useAppSelector } from './useRedux';
+import { useAppSelector, useAppDispatch } from './useRedux';
+import { addNotification, fetchNotifications } from '../store/slices/notificationSlice';
+import { fetchAttendance } from '../store/slices/attendanceSlice';
+import { fetchProfile } from '../store/slices/authSlice';
+import * as Notifications from 'expo-notifications';
 
 import { API_BASE_URL } from '../constants/api';
 
 // Derived from API_BASE_URL (removing /api)
-// Note: 'localhost' only works for web/emulator. Use PC IP for physical devices.
 const SOCKET_URL = API_BASE_URL.replace('/api', ''); 
 
 export const useSocket = () => {
+  const dispatch = useAppDispatch();
   const socketRef = useRef<any>(null);
   const { user, token } = useAppSelector((state) => state.auth);
   const [lastNotification, setLastNotification] = useState<any>(null);
+
+  const showLocalNotification = async (data: any) => {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Adryter 🚀",
+        body: data.message,
+        data: data.data || {},
+        sound: true,
+        priority: Notifications.AndroidNotificationPriority.HIGH,
+      },
+      trigger: null, // show immediately
+    });
+  };
 
   useEffect(() => {
     if (token && user) {
@@ -33,6 +50,24 @@ export const useSocket = () => {
       socketRef.current.on('notification', (data) => {
         console.log('Mobile notification received:', data);
         setLastNotification(data);
+        
+        // 1. Show Native Phone Tray Notification
+        showLocalNotification(data);
+        
+        // 2. Dispatch to Redux for global state
+        dispatch(addNotification({
+          id: data.id || Date.now(),
+          message: data.message,
+          type: data.type || 'info',
+          isRead: false,
+          createdAt: new Date().toISOString()
+        }));
+
+        // 3. Trigger Data Refreshes based on notification type
+        if (data.type === 'ATTENDANCE_MARKED' || data.type === 'CHECK_IN' || data.type === 'CHECK_OUT') {
+          dispatch(fetchAttendance(30));
+          dispatch(fetchProfile());
+        }
       });
 
       socketRef.current.on('disconnect', () => {
@@ -46,11 +81,16 @@ export const useSocket = () => {
         socketRef.current = null;
       }
     };
-  }, [token, user]);
+  }, [token, user, dispatch]);
 
   return {
     socket: socketRef.current,
     lastNotification,
-    clearNotification: () => setLastNotification(null)
+    clearNotification: () => setLastNotification(null),
+    refreshAllData: () => {
+      dispatch(fetchAttendance(30));
+      dispatch(fetchProfile());
+      dispatch(fetchNotifications());
+    }
   };
 };

@@ -13,6 +13,7 @@ const auditRoutes = require('./routes/audit.routes');
 const settingsRoutes = require('./routes/settings.routes');
 const reportRoutes = require('./routes/report.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const dailyReportRoutes = require('./routes/daily-report.routes');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 
 function createApp() {
@@ -58,6 +59,7 @@ function createApp() {
   app.use('/api/audit-logs', auditRoutes);
   app.use('/api/settings', settingsRoutes);
   app.use('/api/reports', reportRoutes);
+  app.use('/api/daily-reports', dailyReportRoutes);
   app.use('/api/notifications', notificationRoutes);
 
   app.use(notFoundHandler);

@@ -6,6 +6,7 @@ import AttendanceControl from "./pages/AttendanceControl";
 import LeaveManagement from "./pages/LeaveManagement";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import Reports from "./pages/Reports";
+import DailyReports from "./pages/DailyReports";
 import SalaryManagement from "./pages/SalaryManagement";
 import AuditLogs from "./pages/AuditLogs";
 import AdminManagement from "./pages/AdminManagement";
@@ -24,6 +25,7 @@ function App() {
             <Route path="leaves" element={<LeaveManagement />} />
             <Route path="employees" element={<EmployeeManagement />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="daily-reports" element={<DailyReports />} />
             <Route path="salary" element={<SalaryManagement />} />
             <Route path="audit" element={<AuditLogs />} />
             <Route path="admins" element={<AdminManagement />} />

@@ -56,10 +56,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="notifications"
+        name="reports"
         options={{
-          title: 'Alerts',
-          tabBarIcon: ({ color }) => <Feather size={24} name="bell" color={color} />,
+          title: 'Reports',
+          tabBarIcon: ({ color }) => <Feather size={24} name="clipboard" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -69,25 +69,12 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <Feather size={24} name="user" color={color} />,
         }}
       />
-      {/* Hide the default explore tab by removing it or keeping it hidden if the file exists */}
-      <Tabs.Screen
-        name="explore"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="salary"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="leave-status"
-        options={{
-          href: null,
-        }}
-      />
+      
+      {/* HIDDEN TABS */}
+      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="explore" options={{ href: null }} />
+      <Tabs.Screen name="salary" options={{ href: null }} />
+      <Tabs.Screen name="leave-status" options={{ href: null }} />
     </Tabs>
   );
 }

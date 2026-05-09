@@ -67,10 +67,10 @@ export default function ManagerTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="notifications"
+        name="reports"
         options={{
-          title: 'Alerts',
-          tabBarIcon: ({ color }) => <Feather size={24} name="bell" color={color} />,
+          title: 'Reports',
+          tabBarIcon: ({ color }) => <Feather size={24} name="clipboard" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -80,36 +80,15 @@ export default function ManagerTabLayout() {
           tabBarIcon: ({ color }) => <Feather size={24} name="user" color={color} />,
         }}
       />
-      <Tabs.Screen
-        name="salary"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="leave-status"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="employee-details"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="attendance"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="leave"
-        options={{
-          href: null,
-        }}
-      />
+
+      {/* HIDDEN TABS */}
+      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="salary" options={{ href: null }} />
+      <Tabs.Screen name="leave-status" options={{ href: null }} />
+      <Tabs.Screen name="employee-details" options={{ href: null }} />
+      <Tabs.Screen name="attendance" options={{ href: null }} />
+      <Tabs.Screen name="report-details" options={{ href: null }} />
+      <Tabs.Screen name="leave" options={{ href: null }} />
     </Tabs>
   );
 }

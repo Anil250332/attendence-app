@@ -16,12 +16,28 @@ const initialState: AuthState = {
   error: null,
 };
 
+export const fetchProfile = createAsyncThunk(
+  'auth/fetchProfile',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiService.getProfile();
+      if (response.success) {
+        await storage.setItem('userData', JSON.stringify(response.data));
+        return response.data;
+      }
+      return rejectWithValue(response.message || 'Failed to fetch profile');
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch profile');
+    }
+  }
+);
+
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials: any, { rejectWithValue }) => {
     try {
       const response = await apiService.login(credentials);
-      const { token, user } = response.data.data; // Response is wrapped in { success, data: { token, user } }
+      const { token, user } = response.data.data;
       await storage.setItem('userToken', token);
       await storage.setItem('userData', JSON.stringify(user));
       return { token, user };
@@ -31,15 +47,12 @@ export const login = createAsyncThunk(
   }
 );
 
-
 export const logout = createAsyncThunk('auth/logout', async () => {
   try {
-    // We can use the api instance directly from apiService if needed, 
-    // or add a logout method to apiService.
     const api = require('../../services/apiService').default;
     await api.post('/auth/logout');
   } catch (error) {
-    // Ignore errors for logout API to ensure client state is cleared
+    // Ignore errors for logout API
   } finally {
     await storage.removeItem('userToken');
     await storage.removeItem('userData');
@@ -66,6 +79,9 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    updateUser: (state, action) => {
+      state.user = { ...state.user, ...action.payload };
+    }
   },
   extraReducers: (builder) => {
     builder
@@ -85,6 +101,7 @@ const authSlice = createSlice({
       .addCase(logout.fulfilled, (state) => {
         state.token = null;
         state.user = null;
+        state.isLoading = false;
       })
       .addCase(loadStoredAuth.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -95,9 +112,12 @@ const authSlice = createSlice({
       })
       .addCase(loadStoredAuth.rejected, (state) => {
         state.isLoading = false;
+      })
+      .addCase(fetchProfile.fulfilled, (state, action) => {
+        state.user = action.payload;
       });
   },
 });
 
-export const { clearError } = authSlice.actions;
+export const { clearError, updateUser } = authSlice.actions;
 export default authSlice.reducer;

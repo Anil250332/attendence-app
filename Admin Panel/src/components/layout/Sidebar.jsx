@@ -2,12 +2,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../redux/slices/authSlice";
 import {
-  ClipboardCheck,
   LayoutDashboard,
   FileText,
   FileBox,
   Users,
   BarChart3,
+  ClipboardList,
   CircleDollarSign,
   ShieldAlert,
   UserCog,
@@ -22,6 +22,7 @@ const navItems = [
   { name: "Leave Management", href: "/leaves", icon: FileBox, permission: "leaves" },
   { name: "Employees", href: "/employees", icon: Users, permission: "employees" },
   { name: "Reports", href: "/reports", icon: BarChart3, permission: "reports" },
+  { name: "Daily Reports", href: "/daily-reports", icon: ClipboardList, permission: "reports" },
   { name: "Salary", href: "/salary", icon: CircleDollarSign, permission: "salary" },
   { name: "Audit Logs", href: "/audit", icon: ShieldAlert, permission: "audit" },
   { name: "Admin Management", href: "/admins", icon: UserCog, permission: "admins" },
