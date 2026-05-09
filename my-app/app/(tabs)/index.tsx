@@ -18,6 +18,9 @@ import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/res
 import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
 import { useSocket } from '../../hooks/useSocket';
 
+import { CustomAlert } from '../../components/ui/CustomAlert';
+import { Skeleton } from '../../components/ui/Skeleton';
+
 export default function HomeScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -29,10 +32,15 @@ export default function HomeScreen() {
   const { unreadCount } = useAppSelector((state) => state.notifications);
   
   const [refreshing, setRefreshing] = useState(false);
+  const [time, setTime] = useState(new Date());
 
   useEffect(() => {
     // Initial Load
     refreshAllData();
+
+    // Memory Leak Fix: Proper interval cleanup for clock
+    const timer = setInterval(() => setTime(new Date()), 30000); // Update every 30s is enough for dashboard
+    return () => clearInterval(timer);
   }, []);
 
   const onRefresh = async () => {
@@ -41,23 +49,70 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayLocal = new Date().toLocaleDateString('en-CA');
+
   // Determine Attendance State from Redux todayLog
   const getAttendanceStatus = () => {
-    if (!todayLog) return 'none';
-    if (todayLog.status === 'Leave') return 'on_leave';
-    if (todayLog.checkIn && todayLog.checkOut) return 'checked_out';
-    if (todayLog.checkIn) return 'checked_in';
-    if (['Present', 'Late', 'WFH', 'HalfDay'].includes(todayLog.status)) return 'already_marked';
+    // Fallback: Find today's logs
+    const todayLogs = logs.filter(l => {
+      if (!l.date) return false;
+      const logDate = String(l.date).split('T')[0].split(' ')[0];
+      return logDate === todayStr || logDate === todayLocal;
+    });
+
+    // Priority 1: Leave/Holiday (This blocks check-in)
+    const leaveLog = todayLogs.find(l => l.status === 'Leave' || l.status === 'Holiday');
+    if (leaveLog) return leaveLog.status === 'Leave' ? 'on_leave' : 'holiday';
+
+    // Priority 2: Record with check-in
+    const activeLog: any = todayLog || todayLogs.find(l => l.checkIn || l.check_in) || todayLogs[0];
+
+    if (!activeLog) return 'none';
+    if (activeLog.status === 'Leave') return 'on_leave';
+    
+    const checkIn = activeLog.checkIn || activeLog.check_in;
+    const checkOut = activeLog.checkOut || activeLog.check_out;
+
+    if (checkIn && checkOut) return 'checked_out';
+    if (checkIn) return 'checked_in';
+    if (['Present', 'Late', 'WFH', 'HalfDay'].includes(activeLog.status)) return 'already_marked';
     return 'none';
   };
 
   const attendanceState = getAttendanceStatus();
+  
+  // Also need to get activeLog for display purposes
+  const todayLogsForDisplay = logs.filter(l => {
+    if (!l.date) return false;
+    const logDate = String(l.date).split('T')[0].split(' ')[0];
+    return logDate === todayStr || logDate === todayLocal;
+  });
+
+  const leaveLogForDisplay = todayLogsForDisplay.find(l => l.status === 'Leave' || l.status === 'Holiday');
+  const rawTodayLog = todayLog || leaveLogForDisplay || todayLogsForDisplay.find(l => l.checkIn || l.check_in) || todayLogsForDisplay[0];
+
+  const currentTodayLog = rawTodayLog ? {
+    ...rawTodayLog,
+    checkIn: rawTodayLog.checkIn || rawTodayLog.check_in,
+    checkOut: rawTodayLog.checkOut || rawTodayLog.check_out,
+  } : null;
 
   if (isLoading && !refreshing && logs.length === 0) {
     return (
-      <View style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#61005A" />
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.scrollContent}>
+          <Skeleton height={rf(40)} width="60%" style={{ marginBottom: 20 }} />
+          <Skeleton height={rf(180)} style={{ marginBottom: 30, borderRadius: 24 }} />
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 30 }}>
+            <Skeleton height={rf(100)} style={{ flex: 1, borderRadius: 16 }} />
+            <Skeleton height={rf(100)} style={{ flex: 1, borderRadius: 16 }} />
+            <Skeleton height={rf(100)} style={{ flex: 1, borderRadius: 16 }} />
+          </View>
+          <Skeleton height={rf(50)} width="40%" style={{ marginBottom: 20 }} />
+          <Skeleton height={rf(80)} style={{ borderRadius: 20 }} />
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -76,7 +131,7 @@ export default function HomeScreen() {
           <View style={styles.headerRow}>
             <View>
               <Text style={styles.greeting}>Good Morning, {user?.name?.split(' ')[0] || 'Employee'}!</Text>
-              <Text style={styles.dateText}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
+              <Text style={styles.dateText}>{time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
             </View>
             <TouchableOpacity 
               style={styles.bellButton}
@@ -103,7 +158,7 @@ export default function HomeScreen() {
           <View style={styles.timeRow}>
             <View>
               <Text style={styles.timeLabel}>Current Time</Text>
-              <Text style={styles.timeValue}>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+              <Text style={styles.timeValue}>{time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
             </View>
             <View style={styles.clockIconBg}>
               <Feather name="clock" size={rf(24)} color="#61005A" />
@@ -118,7 +173,7 @@ export default function HomeScreen() {
                 </View>
                 <View>
                   <Text style={styles.checkedInTitle}>Checked In</Text>
-                  <Text style={styles.checkedInSubtitle}>Today at {todayLog?.checkIn}</Text>
+                  <Text style={styles.checkedInSubtitle}>Today at {currentTodayLog?.checkIn}</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -139,7 +194,7 @@ export default function HomeScreen() {
               </View>
               <View>
                 <Text style={[styles.checkedInTitle, { color: '#334155' }]}>Day Completed</Text>
-                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {todayLog?.checkIn} • Out: {todayLog?.checkOut}</Text>
+                <Text style={[styles.checkedInSubtitle, { color: '#64748B' }]}>In: {currentTodayLog?.checkIn} • Out: {currentTodayLog?.checkOut}</Text>
               </View>
             </View>
           )}

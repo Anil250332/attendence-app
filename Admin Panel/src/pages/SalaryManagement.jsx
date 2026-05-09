@@ -6,6 +6,7 @@ import { cn } from "../lib/utils";
 import SalaryBreakdownModal from "../components/salary/SalaryBreakdownModal";
 import dayjs from "dayjs";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { CardSkeleton, TableSkeleton } from "../components/common/Skeleton";
 
 export default function SalaryManagement() {
   const dispatch = useDispatch();
@@ -203,13 +204,10 @@ export default function SalaryManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
+              {loading && salaryData.length === 0 ? (
                 <tr>
-                  <td colSpan={colCount} className="px-6 py-10 text-center">
-                    <div className="flex justify-center items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
-                      <span className="text-sm font-medium text-gray-500">Loading salary data...</span>
-                    </div>
+                  <td colSpan={colCount} className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={colCount} />
                   </td>
                 </tr>
               ) : paginatedData.length === 0 ? (

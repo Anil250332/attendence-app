@@ -5,6 +5,7 @@ import { toggleEmployeeStatus, fetchEmployees } from "../redux/slices/employeeSl
 import { cn } from "../lib/utils";
 import AddEmployeeModal from "../components/employees/AddEmployeeModal";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
 
 export default function EmployeeManagement() {
   const dispatch = useDispatch();
@@ -76,7 +77,7 @@ export default function EmployeeManagement() {
             setEmployeeToEdit(null);
             setIsAddModalOpen(true);
           }}
-          className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md flex items-center gap-2"
+          className="bg-linear-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md flex items-center gap-2"
         >
           <Plus size={18} />
           Add Employee
@@ -171,15 +172,20 @@ export default function EmployeeManagement() {
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Join Date</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">DOB</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Salary</th>
+                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Leave Bal</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
-                <tr><td colSpan="9" className="px-6 py-10 text-center text-gray-500">Loading...</td></tr>
+              {loading && employeesData.length === 0 ? (
+                <tr>
+                  <td colSpan="10" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={10} />
+                  </td>
+                </tr>
               ) : paginatedData.length === 0 ? (
-                <tr><td colSpan="9" className="px-6 py-10 text-center text-gray-500">No data found</td></tr>
+                <tr><td colSpan="10" className="px-6 py-10 text-center text-gray-500">No data found</td></tr>
               ) : (
                 paginatedData.map((emp, idx) => (
                   <tr key={emp.id} className="hover:bg-white/30 transition-colors">
@@ -217,6 +223,18 @@ export default function EmployeeManagement() {
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-violet-600">
                       ₹{(emp.baseSalary || emp.base_salary || 0).toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-1.5">
+                        <span className={cn(
+                          "px-2.5 py-1 rounded-lg text-xs font-black shadow-sm border",
+                          (emp.paidLeaveBalance > 0) 
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
+                            : "bg-gray-50 text-gray-400 border-gray-100"
+                        )}>
+                          {emp.paidLeaveBalance || 0} {emp.paidLeaveBalance === 1 ? 'Day' : 'Days'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className={cn(

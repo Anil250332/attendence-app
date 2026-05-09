@@ -1,3 +1,4 @@
+const compression = require('compression');
 const cors = require('cors');
 const express = require('express');
 const helmet = require('helmet');
@@ -19,6 +20,7 @@ const { errorHandler, notFoundHandler } = require('./middleware/error.middleware
 function createApp() {
   const app = express();
 
+  app.use(compression()); // Standard Senior Dev Optimization
   app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     contentSecurityPolicy: false,

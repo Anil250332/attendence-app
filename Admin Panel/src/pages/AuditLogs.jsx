@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchAuditLogs } from "../redux/slices/auditSlice";
 import { cn } from "../lib/utils";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
 
 // Helper: parse JSON safely
 function safeParse(val) {
@@ -182,7 +183,7 @@ export default function AuditLogs() {
       <div className="glass-panel rounded-3xl overflow-hidden flex flex-col">
         {/* Toolbar */}
         <div className="p-6 border-b border-white/40 bg-white/30 flex flex-wrap gap-4">
-          <div className="flex-[2] min-w-[250px]">
+          <div className="flex-2 min-w-[250px]">
             <label className="block text-sm font-semibold text-gray-700 mb-2">Search Actions</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -236,13 +237,10 @@ export default function AuditLogs() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
+              {loading && auditLogs.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center">
-                    <div className="flex justify-center items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-violet-500/30 border-t-violet-500 rounded-full animate-spin"></div>
-                      <span className="text-sm font-medium text-gray-500">Loading audit logs...</span>
-                    </div>
+                  <td colSpan="6" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={6} />
                   </td>
                 </tr>
               ) : auditLogs.length === 0 ? (

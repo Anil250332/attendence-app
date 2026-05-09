@@ -1,6 +1,7 @@
 const meRepository = require('../repositories/me.repository');
 const bcrypt = require('bcryptjs');
 const { env } = require('../config/env');
+const { sendNotification, NotificationTypes } = require('./notification.service');
 
 async function getMyProfile(employeeId) {
   const profile = await meRepository.getProfile(employeeId);
@@ -87,6 +88,16 @@ async function applyForLeave(employeeId, payload) {
   };
 
   await meRepository.createLeaveRequest(leavePayload);
+
+  // Notify Admins
+  const profile = await meRepository.getProfile(employeeId);
+  await sendNotification('admin', null, NotificationTypes.LEAVE_APPLIED, `${profile.name} has applied for a leave (${payload.type}) from ${payload.startDate} to ${payload.endDate}`, {
+    employeeId,
+    leaveType: payload.type,
+    startDate: payload.startDate,
+    endDate: payload.endDate
+  });
+
   return { message: 'Leave request submitted successfully.' };
 }
 

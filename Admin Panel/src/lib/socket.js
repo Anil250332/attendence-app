@@ -14,7 +14,7 @@ class SocketService {
 
     this.socket = io(SOCKET_URL, {
       path: '/api/socket.io',
-      transports: ['polling'],
+      transports: ['websocket', 'polling'],
       withCredentials: true
     });
 
@@ -52,6 +52,17 @@ class SocketService {
       } else {
         this.socket.off('notification');
       }
+    }
+  }
+  onDataRefresh(callback) {
+    if (this.socket) {
+      this.socket.on('REFRESH_DATA', callback);
+    }
+  }
+
+  offDataRefresh(callback) {
+    if (this.socket) {
+      this.socket.off('REFRESH_DATA', callback);
     }
   }
 }

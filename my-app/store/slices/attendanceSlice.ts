@@ -51,6 +51,40 @@ export const fetchAttendance = createAsyncThunk(
   }
 );
 
+export const fetchAttendanceLogs = createAsyncThunk(
+  'attendance/fetchLogs',
+  async (params: any, { rejectWithValue }) => {
+    try {
+      const response = await apiService.getAttendanceLogs(params);
+      if (response.success) {
+        return response.data;
+      }
+      return rejectWithValue(response.message || 'Failed to fetch attendance logs');
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch attendance logs');
+    }
+  }
+);
+
+export const submitAttendance = createAsyncThunk(
+  'attendance/submit',
+  async (formData: FormData, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await apiService.markAttendance(formData);
+      if (response.success) {
+        // Auto-update today's log in store
+        dispatch(updateTodayAttendance(response.data));
+        return response.data;
+      }
+      return rejectWithValue(response.message || 'Failed to submit attendance');
+    } catch (error: any) {
+      console.log('Submission Error Object:', JSON.stringify(error, null, 2));
+      const msg = error.response?.data?.message || error.message || 'Network error occurred during submission.';
+      return rejectWithValue(msg);
+    }
+  }
+);
+
 const attendanceSlice = createSlice({
   name: 'attendance',
   initialState,
@@ -78,21 +112,55 @@ const attendanceSlice = createSlice({
       })
       .addCase(fetchAttendance.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.logs = action.payload;
+        const logsArray = Array.isArray(action.payload) ? action.payload : (action.payload.data || []);
+        state.logs = logsArray;
         
         // Calculate stats
-        const present = action.payload.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
-        const absent = action.payload.filter((l: any) => l.status === 'Absent').length;
-        const leavesCount = action.payload.filter((l: any) => l.status === 'Leave').length;
-        const percentage = action.payload.length > 0 ? Math.round((present / action.payload.length) * 100) : 0;
-        
+        const present = logsArray.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
+        const absent = logsArray.filter((l: any) => l.status === 'Absent').length;
+        const leavesCount = logsArray.filter((l: any) => l.status === 'Leave').length;
+        const percentage = logsArray.length > 0 ? Math.round((present / logsArray.length) * 100) : 0;
         state.stats = { present, absent, leaves: leavesCount, percentage };
         
-        // Find today's log
-        const todayStr = new Date().toLocaleDateString('en-CA');
-        state.todayLog = action.payload.find((l: any) => l.date === todayStr) || null;
+        // Robust Date Detection
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
+        const todayLocal = now.toLocaleDateString('en-CA');
+        
+        const todayLogs = logsArray.filter((l: any) => {
+          if (!l.date) return false;
+          const rawDate = String(l.date);
+          const logDate = rawDate.split('T')[0].split(' ')[0];
+          return logDate === todayStr || logDate === todayLocal;
+        });
+
+        // Priority: 1. Record with check-in, 2. Any record (Leave/Holiday etc)
+        state.todayLog = todayLogs.find((l: any) => l.checkIn || l.check_in) || todayLogs[0] || null;
       })
       .addCase(fetchAttendance.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(fetchAttendanceLogs.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchAttendanceLogs.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.logs = action.payload.data || action.payload;
+      })
+      .addCase(fetchAttendanceLogs.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(submitAttendance.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(submitAttendance.fulfilled, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(submitAttendance.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
       });

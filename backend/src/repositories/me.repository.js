@@ -34,7 +34,7 @@ async function getAttendanceHistory(employeeId, limit = 30) {
             is_manual_entry AS isManualEntry, manual_entry_reason AS manualEntryReason
      FROM attendance
      WHERE employee_id = :employeeId
-     ORDER BY date DESC
+     ORDER BY date DESC, id DESC
      LIMIT :limit`,
     { employeeId, limit }
   );

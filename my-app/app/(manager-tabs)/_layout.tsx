@@ -11,7 +11,9 @@ export default function ManagerTabLayout() {
     return <Redirect href="/login" />;
   }
 
-  if (user && user.role !== 'Manager' && user.role !== 'Super Admin') {
+  const isManager = user?.role?.toLowerCase() === 'manager' || user?.role?.toLowerCase() === 'super admin';
+
+  if (user && !isManager) {
     return <Redirect href="/(tabs)" />;
   }
 

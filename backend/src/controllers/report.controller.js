@@ -2,8 +2,9 @@ const reportService = require('../services/report.service');
 
 async function getSummary(req, res, next) {
   try {
-    const days = parseInt(req.query.days) || 7;
-    const data = await reportService.getDashboardSummary(req.user.id, days);
+    const { startDate, endDate, days } = req.query;
+    const data = await reportService.getDashboardSummary(req.user.id, { startDate, endDate, days: parseInt(days) });
+    
     res.json({
       success: true,
       message: "Report summary fetched successfully",
@@ -17,7 +18,8 @@ async function getSummary(req, res, next) {
 
 async function exportPdf(req, res, next) {
   try {
-    const data = await reportService.getDashboardSummary(req.user.id);
+    const { startDate, endDate, days } = req.query;
+    const data = await reportService.getDashboardSummary(req.user.id, { startDate, endDate, days: parseInt(days) });
     const pdf = await reportService.generateAttendancePdf(data);
     
     res.setHeader('Content-Type', 'application/pdf');
@@ -32,4 +34,3 @@ module.exports = {
   getSummary,
   exportPdf
 };
-

@@ -1,6 +1,22 @@
 const { query } = require('../config/db');
 
-async function getAttendanceStats(days = 30) {
+async function getAttendanceStats(params) {
+  const { days, startDate, endDate } = params;
+  
+  if (startDate && endDate) {
+    return query(
+      `SELECT date, 
+              COUNT(CASE WHEN status IN ('Present', 'Late', 'WFH', 'HalfDay') THEN 1 END) as present,
+              COUNT(CASE WHEN status = 'Absent' THEN 1 END) as absent,
+              COUNT(CASE WHEN status = 'Leave' THEN 1 END) as on_leave
+       FROM attendance
+       WHERE date BETWEEN :startDate AND :endDate
+       GROUP BY date
+       ORDER BY date ASC`,
+      { startDate, endDate }
+    );
+  }
+
   return query(
     `SELECT date, 
             COUNT(CASE WHEN status IN ('Present', 'Late', 'WFH', 'HalfDay') THEN 1 END) as present,
@@ -10,7 +26,7 @@ async function getAttendanceStats(days = 30) {
      WHERE date >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
      GROUP BY date
      ORDER BY date ASC`,
-    { days }
+    { days: days || 30 }
   );
 }
 
@@ -111,7 +127,20 @@ async function getGlobalStats(managerId, date) {
   };
 }
 
-async function getTopLateComers(days = 30) {
+async function getTopLateComers(params) {
+  const { days, startDate, endDate } = params;
+  if (startDate && endDate) {
+    return query(
+      `SELECT e.name, e.emp_id as empId, COUNT(*) as count
+       FROM attendance a
+       JOIN employees e ON e.id = a.employee_id
+       WHERE a.status = 'Late' AND a.date BETWEEN :startDate AND :endDate
+       GROUP BY e.id, e.name, e.emp_id
+       ORDER BY count DESC
+       LIMIT 5`,
+      { startDate, endDate }
+    );
+  }
   return query(
     `SELECT e.name, e.emp_id as empId, COUNT(*) as count
      FROM attendance a
@@ -120,11 +149,24 @@ async function getTopLateComers(days = 30) {
      GROUP BY e.id, e.name, e.emp_id
      ORDER BY count DESC
      LIMIT 5`,
-    { days }
+    { days: days || 30 }
   );
 }
 
-async function getTopAbsenteeism(days = 30) {
+async function getTopAbsenteeism(params) {
+  const { days, startDate, endDate } = params;
+  if (startDate && endDate) {
+    return query(
+      `SELECT e.name, e.emp_id as empId, COUNT(*) as count
+       FROM attendance a
+       JOIN employees e ON e.id = a.employee_id
+       WHERE a.status = 'Absent' AND a.date BETWEEN :startDate AND :endDate
+       GROUP BY e.id, e.name, e.emp_id
+       ORDER BY count DESC
+       LIMIT 5`,
+      { startDate, endDate }
+    );
+  }
   return query(
     `SELECT e.name, e.emp_id as empId, COUNT(*) as count
      FROM attendance a
@@ -133,11 +175,24 @@ async function getTopAbsenteeism(days = 30) {
      GROUP BY e.id, e.name, e.emp_id
      ORDER BY count DESC
      LIMIT 5`,
-    { days }
+    { days: days || 30 }
   );
 }
 
-async function getDeptAttendanceStats(days = 30) {
+async function getDeptAttendanceStats(params) {
+  const { days, startDate, endDate } = params;
+  if (startDate && endDate) {
+    return query(
+      `SELECT e.department, 
+              COUNT(CASE WHEN a.status IN ('Present', 'Late', 'WFH', 'HalfDay') THEN 1 END) as present,
+              COUNT(CASE WHEN a.status = 'Absent' THEN 1 END) as absent
+       FROM employees e
+       LEFT JOIN attendance a ON e.id = a.employee_id AND a.date BETWEEN :startDate AND :endDate
+       WHERE e.department IS NOT NULL
+       GROUP BY e.department`,
+      { startDate, endDate }
+    );
+  }
   return query(
     `SELECT e.department, 
             COUNT(CASE WHEN a.status IN ('Present', 'Late', 'WFH', 'HalfDay') THEN 1 END) as present,
@@ -146,7 +201,7 @@ async function getDeptAttendanceStats(days = 30) {
      LEFT JOIN attendance a ON e.id = a.employee_id AND a.date >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
      WHERE e.department IS NOT NULL
      GROUP BY e.department`,
-    { days }
+    { days: days || 30 }
   );
 }
 

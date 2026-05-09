@@ -1,11 +1,13 @@
-import { X, Clock, FileText, AlertTriangle, AlertCircle, Save } from "lucide-react";
+import { X, Clock, FileText, AlertCircle, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { updateAttendance } from "../../redux/slices/attendanceSlice";
 import { cn } from "../../lib/utils";
+import { useToast } from "../../context/ToastContext";
 
 export default function EditAttendanceModal({ attendance, onClose }) {
   const dispatch = useDispatch();
+  const toast = useToast();
   const { loading, error: submitError } = useSelector((state) => state.attendance);
 
   const [formData, setFormData] = useState({
@@ -31,7 +33,7 @@ export default function EditAttendanceModal({ attendance, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.manualEntryReason.length < 20) {
-      alert("Please provide a reason with at least 20 characters.");
+      toast.warning("Justification reason is too short. Please be more descriptive.");
       return;
     }
 
@@ -48,7 +50,10 @@ export default function EditAttendanceModal({ attendance, onClose }) {
 
     
     if (!result.error) {
+      toast.success("Attendance record updated successfully!");
       onClose();
+    } else {
+      toast.error(result.payload || "Failed to update attendance.");
     }
   };
 
@@ -57,13 +62,13 @@ export default function EditAttendanceModal({ attendance, onClose }) {
                      formData.checkOut !== attendance.checkOut;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
+    <div className="fixed inset-0 z-100 flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
       <div 
         className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       ></div>
       
-      <div className="bg-white/95 backdrop-blur-xl border border-white rounded-[2rem] w-full max-w-2xl relative z-10 shadow-2xl shadow-violet-900/20 overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[90vh] transform transition-all">
+      <div className="bg-white/95 backdrop-blur-xl border border-white rounded-4xl w-full max-w-2xl relative z-10 shadow-2xl shadow-violet-900/20 overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[90vh] transform transition-all">
         {/* Header */}
         <div className="p-6 border-b border-gray-100/50 flex items-start justify-between bg-white/50">
           <div>
@@ -80,12 +85,6 @@ export default function EditAttendanceModal({ attendance, onClose }) {
 
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-6">
-          {submitError && (
-            <div className="p-4 bg-rose-50 border border-rose-100 text-rose-700 text-sm rounded-2xl font-medium flex items-start gap-3 shadow-sm animate-shake">
-              <AlertCircle size={18} className="shrink-0 mt-0.5" />
-              <p>{submitError}</p>
-            </div>
-          )}
           {/* Info Card */}
           <div className="bg-gray-50/50 border border-gray-200/60 rounded-2xl p-5 shadow-inner">
             <div className="grid grid-cols-2 gap-4 mb-4">
@@ -147,7 +146,7 @@ export default function EditAttendanceModal({ attendance, onClose }) {
                     className={cn(
                       "py-3 px-3 rounded-xl text-sm font-semibold transition-all shadow-sm",
                       formData.status === opt 
-                        ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20" 
+                        ? "bg-linear-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20" 
                         : "bg-white/60 text-gray-700 hover:bg-white border border-gray-200/60"
                     )}
                   >
@@ -197,7 +196,7 @@ export default function EditAttendanceModal({ attendance, onClose }) {
               <button 
                 type="submit"
                 disabled={formData.manualEntryReason.length < 20 || loading || !hasChanges}
-                className="flex-[2] px-4 py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-bold shadow-md shadow-violet-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-2 px-4 py-3 bg-linear-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-bold shadow-md shadow-violet-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Save size={18} />
                 {loading ? "Updating..." : "Save & Log Change"}

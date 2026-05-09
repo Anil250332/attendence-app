@@ -8,37 +8,77 @@ import AttendanceChart from "../components/dashboard/AttendanceChart";
 import { fetchReportSummary } from "../redux/slices/reportSlice";
 import QuickActions from "../components/dashboard/QuickActions";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { CardSkeleton } from "../components/common/Skeleton";
+
+import { socketService } from "../lib/socket";
 
 export default function Dashboard() {
   const dispatch = useDispatch();
+  
   const {
     stats: attendanceStats,
+    loading: attendanceLoading,
     error: attendanceError,
   } = useSelector((state) => state.attendance);
   const {
     list: employees,
+    loading: employeesLoading,
     error: employeesError,
   } = useSelector((state) => state.employees);
   const {
     summary: reportSummary,
     loading: reportLoading
   } = useSelector((state) => state.reports);
-
-  useEffect(() => {
+  
+  const refreshData = (params = {}) => {
     const today = new Date().toISOString().split('T')[0];
-    const daysInMonth = new Date().getDate(); // Gets current day of month (e.g., 7 for May 7th)
     dispatch(fetchAttendance({ date: today }));
     dispatch(fetchEmployees());
-    dispatch(fetchReportSummary({ days: daysInMonth }));
+    // By default, fetch summary with default params (30 days)
+    dispatch(fetchReportSummary(params));
+  };
+
+  useEffect(() => {
+    refreshData();
+
+    // Listen for real-time updates
+    socketService.onDataRefresh(() => {
+      console.log('[Socket] Refreshing dashboard data...');
+      refreshData();
+    });
+
+    return () => {
+      socketService.offDataRefresh();
+    };
   }, [dispatch]);
 
   const handleRetry = () => {
-    const today = new Date().toISOString().split('T')[0];
-    const daysInMonth = new Date().getDate();
-    dispatch(fetchAttendance({ date: today }));
-    dispatch(fetchEmployees());
-    dispatch(fetchReportSummary({ days: daysInMonth }));
+    refreshData();
   };
+
+  const handleRangeChange = (startDate, endDate) => {
+    refreshData({ startDate, endDate });
+  };
+
+  if ((attendanceLoading || employeesLoading) && employees.length === 0) {
+    return (
+      <div className="pb-8">
+        <div className="mb-8 space-y-2">
+          <Skeleton width="200px" height="2rem" borderRadius="0.5rem" />
+          <Skeleton width="400px" height="1rem" borderRadius="0.5rem" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+        <div className="glass-panel p-6 rounded-3xl h-[450px]">
+          <Skeleton width="100%" height="100%" borderRadius="1.5rem" />
+        </div>
+      </div>
+    );
+  }
 
   const stats = [
     {
@@ -96,7 +136,7 @@ export default function Dashboard() {
       {/* Header Section */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-        <p className="text-gray-500 mt-1">Welcome back! Here's your attendance overview for today.</p>
+        <p className="text-gray-500 mt-1">Welcome back! Here's your attendance overview.</p>
       </div>
 
       <ErrorBanner
@@ -118,6 +158,7 @@ export default function Dashboard() {
           <AttendanceChart 
             data={reportSummary.attendanceTrends} 
             isLoading={reportLoading} 
+            onRangeChange={handleRangeChange}
           />
         </div>
       </div>
@@ -127,4 +168,3 @@ export default function Dashboard() {
     </div>
   );
 }
-

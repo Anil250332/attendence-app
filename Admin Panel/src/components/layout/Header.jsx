@@ -89,13 +89,7 @@ export default function Header() {
   };
 
   return (
-    <header className="h-20 bg-white/50 backdrop-blur-md border-b border-gray-100 sticky top-0 z-20 flex items-center justify-between px-8">
-      <div>
-        <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">
-          Attendance Portal
-        </h1>
-      </div>
-
+    <header className="h-20 bg-white/50 backdrop-blur-md border-b border-gray-100 sticky top-0 z-20 flex items-center justify-end px-8">
       <div className="flex items-center gap-4">
         {/* Notifications */}
         <div className="relative" ref={notifRef}>
@@ -162,7 +156,7 @@ export default function Header() {
             onClick={() => setIsProfileOpen(!isProfileOpen)}
             className="flex items-center gap-3 p-1.5 pr-3 rounded-xl hover:bg-slate-50 cursor-pointer group transition-all border border-transparent hover:border-slate-100"
           >
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100">
+            <div className="w-9 h-9 rounded-lg bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100">
               <User size={18} />
             </div>
             <div className="hidden sm:flex flex-col">

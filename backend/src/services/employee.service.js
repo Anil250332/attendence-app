@@ -1,3 +1,4 @@
+const dayjs = require('dayjs');
 const bcrypt = require('bcryptjs');
 const { query, transaction } = require('../config/db');
 const { env } = require('../config/env');
@@ -18,6 +19,7 @@ const employeeSelect = `
   dob,
   base_salary AS baseSalary,
   status,
+  is_paid_leave_eligible AS isPaidLeaveEligible,
   created_at AS createdAt,
   updated_at AS updatedAt
 `;
@@ -57,6 +59,18 @@ async function listEmployees(filters) {
     { ...params, limit, offset }
   );
 
+  // Add Paid Leave Balance (Optimized)
+  const { getYearlyLeaveBalance } = require('./salary.service');
+  const now = dayjs();
+  const year = now.year();
+  const month = now.month() + 1;
+
+  // Run in parallel for better speed if the list is small
+  await Promise.all(data.map(async (emp) => {
+    const leaveInfo = await getYearlyLeaveBalance(emp.id, year, month, !!emp.isPaidLeaveEligible);
+    emp.paidLeaveBalance = leaveInfo.remainingBalance;
+  }));
+
   return { data, total, page, limit };
 }
 
@@ -68,6 +82,14 @@ async function getEmployeeById(id) {
      LIMIT 1`,
     { id }
   );
+  
+  if (rows[0]) {
+    const { getYearlyLeaveBalance } = require('./salary.service');
+    const now = dayjs();
+    const leaveInfo = await getYearlyLeaveBalance(rows[0].id, now.year(), now.month() + 1, !!rows[0].isPaidLeaveEligible);
+    rows[0].paidLeaveBalance = leaveInfo.remainingBalance;
+  }
+
   return rows[0] || null;
 }
 
@@ -87,9 +109,9 @@ async function createEmployee(payload, adminId) {
     try {
       const [result] = await connection.execute(
         `INSERT INTO employees
-         (emp_id, name, email, phone, password_hash, department, role, manager_id, joining_date, dob, base_salary, status)
+         (emp_id, name, email, phone, password_hash, department, role, manager_id, joining_date, dob, base_salary, status, is_paid_leave_eligible)
          VALUES
-         (:empId, :name, :email, :phone, :passwordHash, :department, :role, :managerId, :joiningDate, :dob, :baseSalary, :status)`,
+         (:empId, :name, :email, :phone, :passwordHash, :department, :role, :managerId, :joiningDate, :dob, :baseSalary, :status, :isPaidLeaveEligible)`,
         {
           empId: payload.empId,
           name: payload.name,
@@ -102,7 +124,8 @@ async function createEmployee(payload, adminId) {
           joiningDate: payload.joiningDate,
           dob: payload.dob || null,
           baseSalary: payload.baseSalary || 0,
-          status: payload.status || 'Active'
+          status: payload.status || 'Active',
+          isPaidLeaveEligible: payload.isPaidLeaveEligible !== undefined ? payload.isPaidLeaveEligible : 1
         }
       );
 
@@ -168,7 +191,8 @@ async function updateEmployee(id, payload, adminId) {
       joiningDate: payload.joiningDate ?? existing.joiningDate,
       dob: payload.dob ?? existing.dob,
       baseSalary: payload.baseSalary ?? existing.baseSalary,
-      status: payload.status ?? existing.status
+      status: payload.status ?? existing.status,
+      isPaidLeaveEligible: payload.isPaidLeaveEligible !== undefined ? payload.isPaidLeaveEligible : existing.isPaidLeaveEligible
     };
 
     try {
@@ -184,7 +208,8 @@ async function updateEmployee(id, payload, adminId) {
              joining_date = :joiningDate,
              dob = :dob,
              base_salary = :baseSalary,
-             status = :status
+             status = :status,
+             is_paid_leave_eligible = :isPaidLeaveEligible
          WHERE id = :id`,
         { ...updates, id }
       );

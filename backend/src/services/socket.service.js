@@ -14,7 +14,7 @@ const initSocket = (server) => {
       methods: ['GET', 'POST', 'OPTIONS'],
       credentials: true
     },
-    transports: ['polling'], // Force polling on server as well for consistency
+    transports: ['websocket', 'polling'], // Allow WebSocket for high performance
     allowEIO3: true,
     pingTimeout: 60000,
     pingInterval: 25000
@@ -83,34 +83,41 @@ const getIO = () => {
   return io;
 };
 
+// Generic Data Refresh Trigger
+const emitRefresh = (target, type = 'all') => {
+  if (io) {
+    if (!target) return;
+    
+    // Target can be a userId (string/number) or a special room like 'admin_room'
+    const room = (typeof target === 'number' || (typeof target === 'string' && !target.includes('_room'))) 
+      ? `user_${target}` 
+      : target;
+      
+    console.log(`[Socket] Requesting data refresh for ${room}, Type: ${type}`);
+    io.to(room).emit('REFRESH_DATA', { type });
+  }
+};
+
 // Targeted Notification Functions
 const notifyUser = async (userId, event, data) => {
   if (io) {
     const room = `user_${userId}`;
-    const sockets = await io.in(room).fetchSockets();
-    console.log(`[Socket] Emitting ${event} to ${room}. Members: ${sockets.length}`);
     io.to(room).emit(event, data);
-    // Broadcast for debug (Remove in production)
-    io.emit('notification_debug', { target: room, data });
+    // Also trigger a refresh when a notification is sent
+    emitRefresh(userId);
   }
 };
 
 const notifyAdmins = async (event, data) => {
   if (io) {
     const room = 'admin_room';
-    const sockets = await io.in(room).fetchSockets();
-    console.log(`[Socket] Emitting ${event} to ${room}. Members: ${sockets.length}`);
     io.to(room).emit(event, data);
-    // Broadcast for debug
-    io.emit('notification_debug', { target: room, data });
   }
 };
 
 const notifyManagers = async (event, data) => {
   if (io) {
     const room = 'manager_room';
-    const sockets = await io.in(room).fetchSockets();
-    console.log(`[Socket] Emitting ${event} to ${room}. Members: ${sockets.length}`);
     io.to(room).emit(event, data);
   }
 };
@@ -118,17 +125,14 @@ const notifyManagers = async (event, data) => {
 const notifySpecificManager = async (managerId, event, data) => {
   if (io) {
     const room = `manager_${managerId}`;
-    const sockets = await io.in(room).fetchSockets();
-    console.log(`[Socket] Emitting ${event} to ${room}. Members: ${sockets.length}`);
     io.to(room).emit(event, data);
-    // Broadcast for debug
-    io.emit('notification_debug', { target: room, data });
   }
 };
 
 module.exports = {
   initSocket,
   getIO,
+  emitRefresh,
   notifyUser,
   notifyAdmins,
   notifyManagers,

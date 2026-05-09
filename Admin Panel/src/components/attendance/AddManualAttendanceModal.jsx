@@ -1,12 +1,14 @@
-import { X, User, Calendar, Clock, FileText, Save, AlertCircle } from "lucide-react";
+import { X, User, Calendar, FileText, Save, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addManualAttendance, addBulkManualAttendance } from "../../redux/slices/attendanceSlice";
 import { fetchEmployees } from "../../redux/slices/employeeSlice";
 import { cn } from "../../lib/utils";
+import { useToast } from "../../context/ToastContext";
 
 export default function AddManualAttendanceModal({ isOpen, onClose }) {
   const dispatch = useDispatch();
+  const toast = useToast();
   const { list: employees } = useSelector((state) => state.employees);
   const { list: attendanceData, loading, error: submitError } = useSelector((state) => state.attendance);
 
@@ -30,21 +32,8 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.employeeId || !formData.date || !formData.manualEntryReason) {
-      alert("Please fill all mandatory fields.");
+      toast.warning("Please fill in all the mandatory fields.");
       return;
-    }
-
-    // Check if record already exists for this employee and date in the current list
-    const exists = Array.isArray(attendanceData) && attendanceData.find(att => 
-      att.employeeId === parseInt(formData.employeeId) && 
-      att.date === formData.date
-    );
-
-    if (exists) {
-      const confirmUpdate = window.confirm(
-        `Attendance already exists (${exists.status}).`
-      );
-      if (!confirmUpdate) return;
     }
 
     const submissionData = {
@@ -53,34 +42,38 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
       checkOut: formData.checkOut || null
     };
 
+    let result;
     if (formData.employeeId === 'all') {
-      // Bulk: add attendance for ALL employees in ONE call
-      const employeeIds = employees.map(emp => emp.id);
-      const result = await dispatch(addBulkManualAttendance({ 
+      result = await dispatch(addBulkManualAttendance({ 
         ...submissionData, 
-        employeeIds 
+        employeeIds: employees.map(emp => emp.id) 
       }));
-      if (result.error) return;
     } else {
-      const result = await dispatch(addManualAttendance(submissionData));
-      if (result.error) return;
+      result = await dispatch(addManualAttendance(submissionData));
     }
 
-
-    setFormData({
-      employeeId: "",
-      date: new Date().toISOString().split('T')[0],
-      checkIn: "",
-      checkOut: "",
-      status: "Present",
-      manualEntryReason: ""
-    });
-    onClose();
+    if (!result.error) {
+      toast.success(formData.employeeId === 'all' 
+        ? "Bulk attendance records created successfully!" 
+        : "Manual attendance record added successfully!");
+      
+      setFormData({
+        employeeId: "",
+        date: new Date().toISOString().split('T')[0],
+        checkIn: "",
+        checkOut: "",
+        status: "Present",
+        manualEntryReason: ""
+      });
+      onClose();
+    } else {
+      toast.error(result.payload || "Failed to add attendance.");
+    }
   };
 
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
+    <div className="fixed inset-0 z-100 flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
       <div
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-md transition-opacity"
         onClick={onClose}
@@ -103,12 +96,6 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
 
         {/* Body */}
         <div className="p-6 overflow-y-auto">
-          {submitError && (
-            <div className="mb-6 p-4 bg-rose-50 border border-rose-100 text-rose-700 text-sm rounded-2xl font-medium flex items-start gap-3 shadow-sm animate-shake">
-              <AlertCircle size={18} className="shrink-0 mt-0.5" />
-              <p>{submitError}</p>
-            </div>
-          )}
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Employee Select */}
             <div>
@@ -159,7 +146,7 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
                     className={cn(
                       "py-3 px-3 rounded-xl text-sm font-semibold transition-all shadow-sm",
                       formData.status === opt
-                        ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20"
+                        ? "bg-linear-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20"
                         : "bg-white/60 text-gray-700 hover:bg-white border border-gray-200/60"
                     )}
                   >
@@ -197,7 +184,7 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 px-4 py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-bold shadow-md shadow-violet-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 px-4 py-3 bg-linear-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-bold shadow-md shadow-violet-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Save size={18} />
                 {loading ? "Saving..." : "Save Record"}

@@ -3,16 +3,13 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
-  ActivityIndicator,
-  Alert,
   ImageBackground,
   Image,
   Dimensions,
+  TouchableOpacity,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
@@ -20,6 +17,8 @@ import { useRouter } from 'expo-router';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { login, clearError } from '../store/slices/authSlice';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
+import { CustomAlert } from '../components/ui/CustomAlert';
+import { CustomButton } from '../components/ui/CustomButton';
 
 const { width, height } = Dimensions.get('window');
 
@@ -33,6 +32,14 @@ export default function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Alert State
+  const [alertConfig, setAlertConfig] = useState({
+    visible: false,
+    type: 'error' as 'success' | 'error' | 'warning',
+    title: '',
+    message: '',
+  });
+
   useEffect(() => {
     if (token && user) {
       if (user.role === 'Super Admin' || user.role === 'Manager') {
@@ -45,21 +52,37 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (error) {
-      Alert.alert(
-        'Login Failed',
-        error,
-        [{ text: 'OK', onPress: () => dispatch(clearError()) }]
-      );
+      setAlertConfig({
+        visible: true,
+        type: 'error',
+        title: 'Login Failed',
+        message: sanitizeErrorMessage(error),
+      });
+      // Clear redux error after showing modal
+      dispatch(clearError());
     }
-  }, [error, dispatch]);
+  }, [error]);
+
+  const sanitizeErrorMessage = (err: string) => {
+    if (err.includes('Invalid credentials')) return 'The email or password you entered is incorrect. Please try again.';
+    if (err.includes('Network Error')) return 'Unable to reach the server. Please check your internet connection.';
+    return 'Something went wrong while signing in. Please try again later.';
+  };
 
   const handleLogin = () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
+      setAlertConfig({
+        visible: true,
+        type: 'warning',
+        title: 'Missing Info',
+        message: 'Please enter both your registered email and password to sign in.',
+      });
       return;
     }
     dispatch(login({ email, password }));
   };
+
+  const closeAlert = () => setAlertConfig(prev => ({ ...prev, visible: false }));
 
   return (
     <ImageBackground 
@@ -73,6 +96,15 @@ export default function LoginScreen() {
           style={styles.container}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
+          {/* Custom Alert Modal */}
+          <CustomAlert 
+            visible={alertConfig.visible}
+            type={alertConfig.type}
+            title={alertConfig.title}
+            message={alertConfig.message}
+            onClose={closeAlert}
+          />
+
           <View style={styles.content}>
             {/* Logo Section */}
             <View style={styles.logoContainer}>
@@ -91,7 +123,6 @@ export default function LoginScreen() {
 
             {/* Dark Glassmorphism Card */}
             <View style={styles.glassCard}>
-              {/* Email Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Email Address</Text>
                 <View style={styles.inputWrapper}>
@@ -108,7 +139,6 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              {/* Password Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Password</Text>
                 <View style={styles.inputWrapper}>
@@ -131,7 +161,6 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              {/* Options Row */}
               <View style={styles.optionsRow}>
                 <TouchableOpacity
                   style={styles.checkboxContainer}
@@ -148,27 +177,14 @@ export default function LoginScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Modern Gradient-Style Button */}
-              <TouchableOpacity
-                style={[styles.signInButton, isLoading && { opacity: 0.8 }]}
-                activeOpacity={0.8}
+              <CustomButton 
+                title="Sign In"
+                icon="arrow-right"
+                isLoading={isLoading}
                 onPress={handleLogin}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Text style={styles.signInButtonText}>Sign In</Text>
-                    <View style={styles.buttonIconBg}>
-                      <Feather name="arrow-right" size={rf(16)} color="#61005A" />
-                    </View>
-                  </>
-                )}
-              </TouchableOpacity>
+              />
             </View>
 
-            {/* Bottom Help Text */}
             <View style={styles.footer}>
               <Text style={styles.footerText}>Need help signing in? </Text>
               <TouchableOpacity>
@@ -190,7 +206,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: 'rgba(45, 23, 42, 0.4)', 
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
   },
   container: {
     flex: 1,
@@ -208,6 +224,7 @@ const styles = StyleSheet.create({
     width: scale(90),
     height: scale(90),
     borderRadius: scale(25),
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -238,7 +255,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.10)', // Real glass transparency
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
     borderRadius: scale(35),
     padding: moderateScale(28),
     borderWidth: 1,
@@ -248,7 +265,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 30,
     elevation: 10,
-    backdropFilter: 'blur(20px)', // For web support
   },
   inputGroup: {
     marginBottom: verticalScale(18),
@@ -311,38 +327,8 @@ const styles = StyleSheet.create({
   },
   forgotText: {
     fontSize: rf(13),
-    color: '#C084FC', // Light purple for links
+    color: '#C084FC',
     fontWeight: '700',
-  },
-  signInButton: {
-    backgroundColor: '#61005A', // Base color matching logo/bg
-    borderRadius: scale(20),
-    paddingVertical: verticalScale(16),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#61005A',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)', 
-  },
-  signInButtonText: {
-    color: '#FFFFFF',
-    fontSize: rf(17),
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-  buttonIconBg: {
-    width: scale(28),
-    height: scale(28),
-    borderRadius: scale(14),
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: scale(12),
   },
   footer: {
     flexDirection: 'row',

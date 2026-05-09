@@ -68,8 +68,10 @@ async function changePassword(req, res, next) {
 
 async function markAttendance(req, res, next) {
   try {
-    console.log('Mobile MarkAttendance - Body:', req.body);
-    console.log('Mobile MarkAttendance - File:', req.file);
+    console.log('--- Attendance Upload Start ---');
+    console.log('Body:', req.body);
+    console.log('File:', req.file ? `Received: ${req.file.filename}` : 'No file received');
+    console.log('User ID:', req.user.id);
     const payload = {
       type: req.body.type,
       photo: req.file ? req.file.filename : null,
@@ -82,6 +84,7 @@ async function markAttendance(req, res, next) {
       data: data
     });
   } catch (error) {
+    console.error('--- Attendance Error ---', error.message);
     next(error);
   }
 }

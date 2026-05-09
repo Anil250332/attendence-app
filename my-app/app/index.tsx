@@ -12,9 +12,10 @@ export default function Index() {
     if (!rootNavigationState?.key || isLoading) return;
 
     if (token && user) {
-      const target = (user.role === 'Super Admin' || user.role === 'Manager' || user.permissions?.includes('employees'))
-        ? '/(manager-tabs)'
-        : '/(tabs)';
+      const role = user.role?.toLowerCase();
+      const isManager = role === 'super admin' || role === 'manager' || user.permissions?.includes('employees');
+      
+      const target = isManager ? '/(manager-tabs)' : '/(tabs)';
       router.replace(target);
     } else {
       router.replace('/login');

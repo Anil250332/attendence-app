@@ -3,21 +3,20 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ImageBackground,
   Dimensions,
-  ActivityIndicator,
-  Alert,
+  TouchableOpacity,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../utils/responsive';
 import { apiService } from '../services/apiService';
+import { CustomAlert } from '../components/ui/CustomAlert';
+import { CustomButton } from '../components/ui/CustomButton';
 
 const { width, height } = Dimensions.get('window');
 
@@ -31,9 +30,32 @@ export default function ForgotPasswordScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Alert State
+  const [alertConfig, setAlertConfig] = useState({
+    visible: false,
+    type: 'success' as 'success' | 'error' | 'warning',
+    title: '',
+    message: '',
+    actionText: '',
+    onAction: undefined as (() => void) | undefined,
+  });
+
+  const showAlert = (type: 'success' | 'error' | 'warning', title: string, message: string, actionText?: string, onAction?: () => void) => {
+    setAlertConfig({
+      visible: true,
+      type,
+      title,
+      message,
+      actionText: actionText || 'Got it',
+      onAction,
+    });
+  };
+
+  const closeAlert = () => setAlertConfig(prev => ({ ...prev, visible: false }));
+
   const handleRequestOTP = async () => {
     if (!email) {
-      Alert.alert('Required', 'Please enter your registered email address.');
+      showAlert('warning', 'Email Required', 'Please enter your registered email address to receive the verification code.');
       return;
     }
     
@@ -42,14 +64,13 @@ export default function ForgotPasswordScreen() {
       const response = await apiService.forgotPassword(email);
       if (response.success) {
         setStep(2);
-        Alert.alert('OTP Sent', 'A 6-digit verification code has been sent to your email.');
+        showAlert('success', 'OTP Sent', 'A 6-digit verification code has been securely sent to your email address.');
       } else {
-        Alert.alert('Error', response.message || 'Failed to send OTP');
+        showAlert('error', 'Request Failed', response.message || 'We could not find an account with that email.');
       }
     } catch (error: any) {
-      console.error('OTP Request Error:', error);
-      const msg = error.response?.data?.message || 'Connection Error: Please check if backend is running.';
-      Alert.alert('Request Failed', msg);
+      const msg = error.response?.data?.message || 'Unable to connect to the server. Please check your internet connection.';
+      showAlert('error', 'Connection Error', msg);
     } finally {
       setIsLoading(false);
     }
@@ -57,17 +78,17 @@ export default function ForgotPasswordScreen() {
 
   const handleResetPassword = async () => {
     if (!otp || !newPassword || !confirmPassword) {
-      Alert.alert('Required', 'Please fill in all the fields.');
+      showAlert('warning', 'Missing Fields', 'Please fill in the OTP and your new password to proceed.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      Alert.alert('Error', 'New password and confirm password do not match.');
+      showAlert('error', 'Password Mismatch', 'The passwords you entered do not match. Please re-enter them.');
       return;
     }
 
     if (newPassword.length < 6) {
-      Alert.alert('Weak Password', 'Password should be at least 6 characters long.');
+      showAlert('warning', 'Weak Password', 'For security, your password must be at least 6 characters long.');
       return;
     }
 
@@ -79,15 +100,16 @@ export default function ForgotPasswordScreen() {
         newPassword
       });
       if (response.success) {
-        Alert.alert('Success', 'Your password has been reset successfully.', [
-          { text: 'Login Now', onPress: () => router.replace('/login') }
-        ]);
+        showAlert('success', 'Password Updated', 'Your password has been reset successfully. You can now log in with your new credentials.', 'Login Now', () => {
+          closeAlert();
+          router.replace('/login');
+        });
       } else {
-        Alert.alert('Reset Failed', response.message || 'Invalid OTP');
+        showAlert('error', 'Reset Failed', response.message || 'The OTP entered is invalid or has expired.');
       }
     } catch (error: any) {
-      const msg = error.response?.data?.message || 'Session expired or invalid OTP.';
-      Alert.alert('Error', msg);
+      const msg = error.response?.data?.message || 'Something went wrong during the reset process. Please try again.';
+      showAlert('error', 'Error', msg);
     } finally {
       setIsLoading(false);
     }
@@ -104,8 +126,13 @@ export default function ForgotPasswordScreen() {
         <KeyboardAvoidingView
           style={styles.container}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={0}
         >
+          {/* Custom Alert Modal */}
+          <CustomAlert 
+            {...alertConfig}
+            onClose={closeAlert}
+          />
+
           {/* Header Action Bar */}
           <View style={styles.topBar}>
             <TouchableOpacity 
@@ -158,23 +185,13 @@ export default function ForgotPasswordScreen() {
                     </View>
                   </View>
 
-                  <TouchableOpacity 
-                    style={[styles.actionButton, !email && { opacity: 0.6 }]} 
-                    activeOpacity={0.8}
+                  <CustomButton 
+                    title="Send OTP"
+                    icon="send"
+                    isLoading={isLoading}
                     onPress={handleRequestOTP}
-                    disabled={!email || isLoading}
-                  >
-                    {isLoading ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <Text style={styles.actionButtonText}>Send OTP</Text>
-                        <View style={styles.buttonIconBg}>
-                          <Feather name="send" size={rf(14)} color="#61005A" />
-                        </View>
-                      </>
-                    )}
-                  </TouchableOpacity>
+                    style={{ marginTop: verticalScale(10) }}
+                  />
                 </>
               ) : (
                 <>
@@ -227,23 +244,13 @@ export default function ForgotPasswordScreen() {
                     </View>
                   </View>
 
-                  <TouchableOpacity 
-                    style={[styles.actionButton, (!otp || !newPassword) && { opacity: 0.6 }]} 
-                    activeOpacity={0.8}
+                  <CustomButton 
+                    title="Reset Password"
+                    icon="check"
+                    isLoading={isLoading}
                     onPress={handleResetPassword}
-                    disabled={!otp || !newPassword || isLoading}
-                  >
-                    {isLoading ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <Text style={styles.actionButtonText}>Reset Password</Text>
-                        <View style={styles.buttonIconBg}>
-                          <Feather name="check" size={rf(14)} color="#61005A" />
-                        </View>
-                      </>
-                    )}
-                  </TouchableOpacity>
+                    style={{ marginTop: verticalScale(10) }}
+                  />
 
                   <TouchableOpacity 
                     style={styles.resendButton} 
@@ -385,37 +392,6 @@ const styles = StyleSheet.create({
     fontSize: rf(14),
     color: '#FFFFFF',
     fontWeight: '500',
-  },
-  actionButton: {
-    backgroundColor: '#61005A',
-    borderRadius: scale(16),
-    paddingVertical: verticalScale(15),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#61005A',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    marginTop: verticalScale(5),
-  },
-  actionButtonText: {
-    color: '#FFFFFF',
-    fontSize: rf(16),
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  buttonIconBg: {
-    width: scale(24),
-    height: scale(24),
-    borderRadius: scale(12),
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: scale(10),
   },
   resendButton: {
     marginTop: verticalScale(15),

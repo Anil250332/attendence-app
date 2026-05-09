@@ -1,4 +1,4 @@
-import { X, Eye, EyeOff, Save, Shield, Info } from "lucide-react";
+import { X, Eye, EyeOff, Save, Shield, Info, Plus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
@@ -23,7 +23,8 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
     password: "",
     confirmPassword: "",
     manager_id: "",
-    base_salary: ""
+    base_salary: "",
+    isPaidLeaveEligible: true
   });
 
   const [isManager, setIsManager] = useState(false);
@@ -58,7 +59,8 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         password: "",
         confirmPassword: "",
         manager_id: employeeToEdit.managerId || employeeToEdit.manager_id || "",
-        base_salary: employeeToEdit.baseSalary || employeeToEdit.base_salary || ""
+        base_salary: employeeToEdit.baseSalary || employeeToEdit.base_salary || "",
+        isPaidLeaveEligible: employeeToEdit.isPaidLeaveEligible !== undefined ? !!employeeToEdit.isPaidLeaveEligible : true
       });
     } else {
       setIsManager(false);
@@ -80,7 +82,8 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         password: "",
         confirmPassword: "",
         manager_id: "",
-        base_salary: ""
+        base_salary: "",
+        isPaidLeaveEligible: true
       });
     }
   }, [employeeToEdit, isOpen, employees]);
@@ -133,7 +136,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
 
     if (name === "phone") {
       const cleaned = value.replace(/\D/g, "").substring(0, 10);
@@ -141,7 +144,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       return;
     }
 
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: "" }));
     }
@@ -164,6 +167,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       dob: formData.dob || null,
       base_salary: formData.base_salary ? parseFloat(formData.base_salary) : 0,
       manager_id: formData.manager_id ? parseInt(formData.manager_id) : null,
+      isPaidLeaveEligible: formData.isPaidLeaveEligible,
       subordinate_ids: isManager ? selectedSubordinates.map(id => parseInt(id)) : []
     };
 
@@ -194,7 +198,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
+    <div className="fixed inset-0 z-999 flex items-start justify-center p-4 sm:p-6 pt-24 overflow-y-auto">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
@@ -202,7 +206,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       ></div>
 
       {/* Modal */}
-      <div className="bg-white/95 backdrop-blur-xl border border-white rounded-[2rem] w-full max-w-2xl relative z-10 shadow-2xl shadow-violet-900/20 overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[90vh] transform transition-all">
+      <div className="bg-white/95 backdrop-blur-xl border border-white rounded-4xl w-full max-w-2xl relative z-10 shadow-2xl shadow-violet-900/20 overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[90vh] transform transition-all">
         {/* Header */}
         <div className="p-6 border-b border-gray-100/50 flex items-start justify-between bg-white/50">
           <div>
@@ -418,10 +422,34 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
               </div>
 
               {/* Make Manager Logic */}
-              <div className="sm:col-span-2 pt-6 border-t border-gray-100/80 mt-2">
-                <div className="flex items-center justify-between p-4 bg-violet-50/50 rounded-2xl border border-violet-100">
+              <div className="sm:col-span-2 pt-6 border-t border-gray-100/80 mt-2 space-y-4">
+                {/* Paid Leave Toggle */}
+                <div className="flex items-center justify-between p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 transition-all hover:bg-emerald-50">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center text-white">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-200">
+                      <Plus size={20} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900">Paid Leave Benefit</h3>
+                      <p className="text-xs text-gray-500">Employee gets 1 paid leave every month</p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="isPaidLeaveEligible"
+                      checked={formData.isPaidLeaveEligible}
+                      onChange={handleChange}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                  </label>
+                </div>
+
+                {/* Manager Toggle */}
+                <div className="flex items-center justify-between p-4 bg-violet-50/50 rounded-2xl border border-violet-100 transition-all hover:bg-violet-50">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center text-white shadow-lg shadow-violet-200">
                       <Shield size={20} />
                     </div>
                     <div>
@@ -442,7 +470,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
 
                 {isManager && (
                   <div className="mt-4 p-5 rounded-2xl bg-white border-2 border-violet-100 animate-in fade-in slide-in-from-top-4 duration-300 shadow-sm">
-                    <label className="block text-[10px] font-black text-violet-700 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <label className="text-[10px] font-black text-violet-700 uppercase tracking-widest mb-4 flex items-center gap-2">
                       <div className="w-4 h-[2px] bg-violet-700"></div>
                       Assign Subordinates (Teams reporting to them)
                     </label>
@@ -588,7 +616,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
             type="submit"
             form="employee-form"
             disabled={isSubmitting || loading}
-            className="flex-[2] px-6 py-4 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-2xl font-black shadow-lg shadow-violet-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.98]"
+            className="flex-2 px-6 py-4 bg-linear-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-2xl font-black shadow-lg shadow-violet-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.98]"
           >
             {isSubmitting || loading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>

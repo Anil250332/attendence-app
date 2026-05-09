@@ -1,0 +1,11 @@
+{
+  "ignore": [
+    "uploads/*",
+    "node_modules/*",
+    "scratch/*",
+    "scripts/*",
+    "*.test.js",
+    "knowledge/*"
+  ],
+  "delay": "1000"
+}

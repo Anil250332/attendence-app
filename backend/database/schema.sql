@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS admins (
   name VARCHAR(120) NOT NULL,
   email VARCHAR(180) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('Super Admin', 'Manager') NOT NULL DEFAULT 'Manager',
+  role ENUM('Super Admin', 'Manager', 'HR Admin', 'Finance Admin') NOT NULL DEFAULT 'HR Admin',
   permissions JSON NOT NULL,
   status ENUM('Active', 'Inactive') NOT NULL DEFAULT 'Active',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

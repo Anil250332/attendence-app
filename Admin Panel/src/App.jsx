@@ -12,26 +12,75 @@ import AuditLogs from "./pages/AuditLogs";
 import AdminManagement from "./pages/AdminManagement";
 import Settings from "./pages/Settings";
 import ErrorBoundary from "./components/common/ErrorBoundary";
+import { ToastProvider } from "./context/ToastContext";
+import { ProtectedRoute } from "./context/ProtectedRoute";
 
 function App() {
   return (
     <Router>
       <ErrorBoundary>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="attendance" element={<AttendanceControl />} />
-            <Route path="leaves" element={<LeaveManagement />} />
-            <Route path="employees" element={<EmployeeManagement />} />
-            <Route path="reports" element={<Reports />} />
-            <Route path="daily-reports" element={<DailyReports />} />
-            <Route path="salary" element={<SalaryManagement />} />
-            <Route path="audit" element={<AuditLogs />} />
-            <Route path="admins" element={<AdminManagement />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
-        </Routes>
+        <ToastProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<AdminLayout />}>
+              <Route index element={<Dashboard />} />
+              
+              <Route path="attendance" element={
+                <ProtectedRoute permission="attendance">
+                  <AttendanceControl />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="leaves" element={
+                <ProtectedRoute permission="leaves">
+                  <LeaveManagement />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="employees" element={
+                <ProtectedRoute permission="employees">
+                  <EmployeeManagement />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="reports" element={
+                <ProtectedRoute permission="reports">
+                  <Reports />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="daily-reports" element={
+                <ProtectedRoute permission="reports">
+                  <DailyReports />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="salary" element={
+                <ProtectedRoute permission="salary">
+                  <SalaryManagement />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="audit" element={
+                <ProtectedRoute permission="audit">
+                  <AuditLogs />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="admins" element={
+                <ProtectedRoute permission="admins" superOnly={true}>
+                  <AdminManagement />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="settings" element={
+                <ProtectedRoute permission="settings">
+                  <Settings />
+                </ProtectedRoute>
+              } />
+            </Route>
+          </Routes>
+        </ToastProvider>
       </ErrorBoundary>
     </Router>
   );

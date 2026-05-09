@@ -5,6 +5,7 @@ import { fetchLeaves, updateLeaveStatus } from "../redux/slices/leaveSlice";
 import { cn } from "../lib/utils";
 import LeaveDetailsModal from "../components/leaves/LeaveDetailsModal";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
 
 export default function LeaveManagement() {
   const dispatch = useDispatch();
@@ -158,13 +159,10 @@ export default function LeaveManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
+              {loading && leaveRequests.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-10 text-center">
-                    <div className="flex justify-center items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-violet-500/30 border-t-violet-500 rounded-full animate-spin"></div>
-                      <span className="text-sm font-medium text-gray-500">Loading leave requests...</span>
-                    </div>
+                  <td colSpan="7" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={7} />
                   </td>
                 </tr>
               ) : leaveRequests.length === 0 ? (

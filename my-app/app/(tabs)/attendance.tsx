@@ -14,6 +14,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { apiService } from '../../services/apiService';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
+import { Skeleton } from '../../components/ui/Skeleton';
 
 const getDayStyle = (state: string | null) => {
   switch (state?.toLowerCase()) {
@@ -80,7 +81,18 @@ export default function AttendanceScreen() {
     }
     for (let i = 1; i <= daysInMonth; i++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
-      const log = logs.find(l => l.date === dateStr);
+      // Find all logs for this date
+      const dayLogs = logs.filter(l => {
+        const lDate = String(l.date).split('T')[0].split(' ')[0];
+        return lDate === dateStr;
+      });
+      
+      // Priority: Leave > Holiday > Present/Late/etc
+      const leaveLog = dayLogs.find(l => l.status === 'Leave');
+      const holidayLog = dayLogs.find(l => l.status === 'Holiday');
+      const attendanceLog = dayLogs.find(l => l.checkIn || l.check_in);
+      
+      const log = leaveLog || holidayLog || attendanceLog || dayLogs[0];
       days.push({ day: i, state: log ? log.status : 'none', log });
     }
     return days;
@@ -150,8 +162,12 @@ export default function AttendanceScreen() {
 
           <View style={styles.datesGrid}>
             {loading ? (
-              <View style={{ width: '100%', height: verticalScale(200), justifyContent: 'center', alignItems: 'center' }}>
-                <ActivityIndicator color="#61005A" />
+              <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {[...Array(28)].map((_, i) => (
+                  <View key={i} style={styles.dateCell}>
+                    <Skeleton width={scale(30)} height={scale(30)} borderRadius={scale(15)} />
+                  </View>
+                ))}
               </View>
             ) : (
               calendarDays.map((item, index) => {
@@ -204,7 +220,15 @@ export default function AttendanceScreen() {
             <Text style={styles.logsTitle}>Attendance Logs</Text>
           </View>
 
-          {paginatedLogs.map((log, index) => {
+          {loading && logs.length === 0 ? (
+            <View>
+              {[...Array(3)].map((_, i) => (
+                <View key={i} style={styles.logItem}>
+                  <Skeleton width="100%" height={verticalScale(80)} style={{ borderRadius: 16 }} />
+                </View>
+              ))}
+            </View>
+          ) : paginatedLogs.map((log, index) => {
             const badge = getStatusBadgeColor(log.status);
             return (
               <View key={log.id || index} style={[styles.logItem, index < paginatedLogs.length - 1 && styles.logItemDivider]}>

@@ -2,8 +2,17 @@ const PDFDocument = require('pdfkit');
 const reportRepository = require('../repositories/report.repository');
 const { today } = require('../utils/dates');
 
-async function getDashboardSummary(managerId, days = 7) {
+async function getDashboardSummary(managerId, params = {}) {
   const currentDate = today();
+  const { startDate, endDate, days } = params;
+
+  // Set default range if none provided
+  const queryParams = { 
+    days: days || 30,
+    startDate,
+    endDate
+  };
+
   const [
     attendance, 
     leaves, 
@@ -15,13 +24,13 @@ async function getDashboardSummary(managerId, days = 7) {
     deptSalary,
     auditSummary
   ] = await Promise.all([
-    reportRepository.getAttendanceStats(days),
+    reportRepository.getAttendanceStats(queryParams),
     reportRepository.getLeaveDistribution(),
     reportRepository.getSalaryStats(),
     reportRepository.getGlobalStats(managerId, currentDate),
-    reportRepository.getTopLateComers(days),
-    reportRepository.getTopAbsenteeism(days),
-    reportRepository.getDeptAttendanceStats(days),
+    reportRepository.getTopLateComers(queryParams),
+    reportRepository.getTopAbsenteeism(queryParams),
+    reportRepository.getDeptAttendanceStats(queryParams),
     reportRepository.getDeptSalaryStats(),
     reportRepository.getAuditSummary()
   ]);
@@ -35,7 +44,11 @@ async function getDashboardSummary(managerId, days = 7) {
     topAbsent,
     deptAttendance,
     deptSalary,
-    auditSummary
+    auditSummary,
+    range: { 
+      startDate: startDate || new Date(new Date().setDate(new Date().getDate() - (days || 30))).toISOString().split('T')[0],
+      endDate: endDate || currentDate
+    }
   };
 }
 
@@ -67,7 +80,7 @@ async function generateAttendancePdf(summary) {
     doc.moveDown(2);
 
     // Attendance Trends Section
-    doc.fontSize(16).fillColor('#111827').text('Recent Attendance Trends (Last 7 Days)', { underline: true });
+    doc.fontSize(16).fillColor('#111827').text(`Attendance Trends (${summary.range.startDate} to ${summary.range.endDate})`, { underline: true });
     doc.moveDown();
     
     // Simple Table Header

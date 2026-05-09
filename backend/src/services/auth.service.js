@@ -24,7 +24,7 @@ async function loginAdmin(email, password) {
 
   let isEmployee = false;
 
-  // 2. If not found in admins, try employees table
+  // 2. If not found in admins, try employees table (for Mobile App access)
   if (user.length === 0) {
     user = await query(
       `SELECT id, name, email, password_hash, role, manager_id, status
@@ -44,7 +44,7 @@ async function loginAdmin(email, password) {
   }
 
   if (foundUser.status === 'Inactive') {
-    const error = new Error('You are inactive, please contact HR.');
+    const error = new Error('Your account is inactive, please contact Admin.');
     error.status = 403;
     throw error;
   }
@@ -56,23 +56,19 @@ async function loginAdmin(email, password) {
     throw error;
   }
 
-  // Define permissions for employees based on their manager status
-  let permissions = [];
+  // Define permissions for employees vs admins
   let effectiveRole = foundUser.role;
+  let permissions = [];
 
   if (isEmployee) {
-    // ONLY give manager permissions if their role is explicitly 'Manager'
-    if (foundUser.role === 'Manager') {
+    // Basic permissions for mobile app users
+    if (foundUser.role && foundUser.role.toLowerCase() === 'manager') {
       permissions = ['employees', 'attendance', 'leaves', 'reports'];
-      effectiveRole = 'Manager';
     } else {
-      // Basic employee permissions
-      permissions = ['attendance', 'leaves'];
-      effectiveRole = 'Employee';
+      permissions = ['attendance', 'leaves', 'reports']; // Everyone gets reports now for simplicity if they want
     }
   } else {
-    // For Admins (Super Admin, Manager, HR Admin, Finance Admin), use permissions from DB
-    effectiveRole = foundUser.role;
+    // Use permissions from DB for actual Admins
     try {
       permissions = Array.isArray(foundUser.permissions)
         ? foundUser.permissions
@@ -81,7 +77,7 @@ async function loginAdmin(email, password) {
       permissions = [];
     }
 
-    // Fallback/Default for Super Admin if DB is empty for some reason
+    // Default for Super Admin
     if (effectiveRole === 'Super Admin' && permissions.length === 0) {
       permissions = ['employees', 'attendance', 'leaves', 'salary', 'admins', 'reports', 'audit', 'settings'];
     }

@@ -3,6 +3,7 @@ import { Calendar, Eye, FileText, Loader2, Search, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import ErrorBanner from "../components/common/ErrorBanner";
 import { clearDailyReportDetails, fetchDailyReportDetails, fetchDailyReports } from "../redux/slices/dailyReportSlice";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -94,9 +95,8 @@ export default function DailyReports() {
             <tbody className="divide-y divide-gray-100">
               {loading && reports.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="px-5 py-10 text-center text-gray-500">
-                    <Loader2 className="inline animate-spin mr-2" size={18} />
-                    Loading daily reports
+                  <td colSpan="6" className="px-5 py-4">
+                    <TableSkeleton rows={8} cols={6} />
                   </td>
                 </tr>
               )}

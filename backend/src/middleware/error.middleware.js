@@ -1,31 +1,25 @@
-function notFoundHandler(req, res) {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`,
-    error: "Not Found"
-  });
-}
+const { env } = require('../config/env');
 
-function errorHandler(error, req, res, next) {
-  if (res.headersSent) {
-    return next(error);
-  }
+const errorHandler = (err, req, res, next) => {
+  console.error(`[Error] ${req.method} ${req.url}:`, err);
 
-  const status = error.status || 500;
-  const message = status === 500 ? 'Internal server error.' : error.message;
+  const statusCode = err.status || 500;
+  const message = err.message || 'Internal Server Error';
 
-  if (status === 500) {
-    console.error(error);
-  }
-
-  return res.status(status).json({
+  // Standardized Error Response
+  res.status(statusCode).json({
     success: false,
     message: message,
-    error: error.message || message
+    error: env.isProduction ? undefined : err.stack,
+    code: err.code || 'INTERNAL_ERROR'
   });
-}
-
-module.exports = {
-  errorHandler,
-  notFoundHandler
 };
+
+const notFoundHandler = (req, res, next) => {
+  const error = new Error(`Not Found - ${req.originalUrl}`);
+  error.status = 404;
+  error.code = 'NOT_FOUND';
+  next(error);
+};
+
+module.exports = { errorHandler, notFoundHandler };

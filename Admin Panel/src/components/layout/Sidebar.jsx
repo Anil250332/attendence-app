@@ -73,7 +73,7 @@ export default function Sidebar() {
                 )}
               >
                 {isActive && (
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-violet-500 to-fuchsia-500 rounded-r-full" />
+                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-linear-to-b from-violet-500 to-fuchsia-500 rounded-r-full" />
                 )}
                 <item.icon
                   size={20}

@@ -11,15 +11,15 @@ const getNotifications = async (req, res) => {
     
     let sql = `
       SELECT * FROM notifications 
-      WHERE isRead = FALSE 
-      AND (
+      WHERE (
         (targetRole = 'admin' AND (:role = 'admin' OR :role = 'super admin'))
-        OR (targetRole = 'manager' AND userId = :id AND :role = 'manager')
-        OR (targetRole = 'user' AND userId = :id AND :role = 'employee')
+        OR (userId = :id) -- This covers both 'user' and 'manager' specific notifications
       )
       ORDER BY createdAt DESC
+      LIMIT 50
     `;
     
+    console.log(`[Notification Controller] Fetching for UserID: ${id}, Role: ${normalizedRole}`);
     const notifications = await query(sql, { id, role: normalizedRole });
     
     res.json({ success: true, data: notifications });

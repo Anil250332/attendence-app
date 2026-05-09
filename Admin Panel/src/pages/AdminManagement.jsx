@@ -5,6 +5,7 @@ import AddAdminModal from "../components/admins/AddAdminModal";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdmins, toggleAdminStatus } from "../redux/slices/adminSlice";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
 
 export default function AdminManagement() {
   const dispatch = useDispatch();
@@ -156,13 +157,10 @@ export default function AdminManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
+              {loading && admins.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center">
-                    <div className="flex justify-center items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
-                      <span className="text-sm font-medium text-gray-500">Loading admins...</span>
-                    </div>
+                  <td colSpan="6" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={6} />
                   </td>
                 </tr>
               ) : admins.length === 0 ? (
@@ -187,12 +185,18 @@ export default function AdminManagement() {
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap">
                       <span className={cn(
-                        "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border",
+                        "inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
                         admin.role === 'Super Admin' 
                           ? "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200"
-                          : "bg-blue-50 text-blue-700 border-blue-200"
+                          : admin.role === 'HR Admin'
+                          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          : admin.role === 'Finance Admin'
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : admin.role === 'Manager'
+                          ? "bg-blue-50 text-blue-700 border-blue-200"
+                          : "bg-gray-50 text-gray-700 border-gray-200"
                       )}>
-                        {admin.role}
+                        {admin.role || "No Role"}
                       </span>
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap">

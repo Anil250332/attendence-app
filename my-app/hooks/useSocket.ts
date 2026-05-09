@@ -36,15 +36,23 @@ export const useSocket = () => {
 
       socketRef.current = io(SOCKET_URL, {
         path: '/api/socket.io',
-        transports: ['polling'],
+        transports: ['websocket', 'polling'], // Prioritize WebSocket
       });
 
       socketRef.current.on('connect', () => {
-        console.log('Mobile socket connected');
+        console.log('Mobile socket connected via WebSocket');
         socketRef.current?.emit('authenticate', { 
           userId: user.id, 
           role: user.role === 'Manager' ? 'manager' : 'user' 
         });
+      });
+
+      // Handle Generic Data Refresh
+      socketRef.current.on('REFRESH_DATA', (data: any) => {
+        console.log('Real-time Refresh Triggered:', data);
+        dispatch(fetchAttendance(30));
+        dispatch(fetchProfile());
+        dispatch(fetchNotifications());
       });
 
       socketRef.current.on('notification', (data) => {
@@ -63,7 +71,8 @@ export const useSocket = () => {
           createdAt: new Date().toISOString()
         }));
 
-        // 3. Trigger Data Refreshes based on notification type
+        // Data refresh is now handled by REFRESH_DATA event generally,
+        // but keeping it here for safety on specific types
         if (data.type === 'ATTENDANCE_MARKED' || data.type === 'CHECK_IN' || data.type === 'CHECK_OUT') {
           dispatch(fetchAttendance(30));
           dispatch(fetchProfile());
@@ -81,7 +90,7 @@ export const useSocket = () => {
         socketRef.current = null;
       }
     };
-  }, [token, user, dispatch]);
+  }, [token, user?.id, dispatch]);
 
   return {
     socket: socketRef.current,

@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock, User, LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { login } from "../redux/slices/authSlice";
+import { useToast } from "../context/ToastContext";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -10,6 +11,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const toast = useToast();
   const { loading, error, token } = useSelector((state) => state.auth);
 
   useEffect(() => {
@@ -22,7 +24,9 @@ export default function Login() {
     e.preventDefault();
     const result = await dispatch(login({ email, password }));
     if (result.error) {
-      alert(result.payload || "Login failed. Please check your credentials.");
+      toast.error(result.payload || "Login failed. Please check your credentials.");
+    } else {
+      toast.success("Welcome back, Admin!");
     }
   };
 
@@ -30,8 +34,8 @@ export default function Login() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-slate-50">
       {/* Decorative background blobs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-violet-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none animate-pulse-slow"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40rem] h-[40rem] bg-fuchsia-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none animate-pulse-slow" style={{ animationDelay: '2s' }}></div>
+      <div className="absolute top-[-10%] left-[-10%] w-160 h-160 bg-violet-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none animate-pulse-slow"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-160 h-160 bg-fuchsia-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none animate-pulse-slow" style={{ animationDelay: '2s' }}></div>
 
       {/* Login Card Container */}
       <div className="w-full max-w-md relative z-10">
@@ -49,11 +53,6 @@ export default function Login() {
           </div>
 
           {/* Login Form */}
-          {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-sm font-medium animate-shake">
-              {error}
-            </div>
-          )}
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-5">
               <div>
@@ -118,7 +117,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white py-3.5 px-4 rounded-2xl text-sm font-bold shadow-lg shadow-violet-500/30 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 disabled:opacity-70 disabled:cursor-not-allowed mt-4"
+              className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white py-3.5 px-4 rounded-2xl text-sm font-bold shadow-lg shadow-violet-500/30 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 disabled:opacity-70 disabled:cursor-not-allowed mt-4"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

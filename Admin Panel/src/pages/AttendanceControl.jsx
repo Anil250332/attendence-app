@@ -22,6 +22,9 @@ import AddManualAttendanceModal from "../components/attendance/AddManualAttendan
 import AttendanceDetailsModal from "../components/attendance/AttendanceDetailsModal";
 import EditAttendanceModal from "../components/attendance/EditAttendanceModal";
 import ErrorBanner from "../components/common/ErrorBanner";
+import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+
+import { socketService } from "../lib/socket";
 
 export default function AttendanceControl() {
   const dispatch = useDispatch();
@@ -34,15 +37,19 @@ export default function AttendanceControl() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployeeForDetails, setSelectedEmployeeForDetails] = useState(null);
   const [selectedEmployeeForEdit, setSelectedEmployeeForEdit] = useState(null);
+  
+  const refreshAttendance = () => {
+    dispatch(fetchAttendance({ 
+      date: selectedDate, 
+      search: searchQuery || undefined,
+      page,
+      limit: 10
+    }));
+  };
 
   useEffect(() => {
     const delayDebounce = setTimeout(() => {
-      dispatch(fetchAttendance({ 
-        date: selectedDate, 
-        search: searchQuery || undefined,
-        page,
-        limit: 10
-      }));
+      refreshAttendance();
     }, 300);
 
     return () => clearTimeout(delayDebounce);
@@ -50,6 +57,16 @@ export default function AttendanceControl() {
 
   useEffect(() => {
     dispatch(fetchEmployees());
+    
+    // Listen for real-time updates
+    socketService.onDataRefresh(() => {
+      console.log('[Socket] Refreshing attendance control data...');
+      refreshAttendance();
+    });
+
+    return () => {
+      socketService.offDataRefresh();
+    };
   }, [dispatch]);
 
   const handleRetry = () => {
@@ -133,7 +150,7 @@ export default function AttendanceControl() {
           </div>
           <button 
             onClick={() => setIsModalOpen(true)}
-            className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 transition-all transform hover:-translate-y-0.5"
+            className="bg-linear-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 transition-all transform hover:-translate-y-0.5"
           >
             Add Manual Attendance
           </button>
@@ -207,13 +224,10 @@ export default function AttendanceControl() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
-              {loading ? (
+              {loading && attendanceData.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-10 text-center">
-                    <div className="flex justify-center items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-violet-500/30 border-t-violet-500 rounded-full animate-spin"></div>
-                      <span className="text-sm font-medium text-gray-500">Loading attendance data...</span>
-                    </div>
+                  <td colSpan="7" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={7} />
                   </td>
                 </tr>
               ) : attendanceData.length === 0 ? (
