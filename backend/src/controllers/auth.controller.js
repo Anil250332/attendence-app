@@ -7,7 +7,8 @@ const {
 
 async function login(req, res, next) {
   try {
-    const data = await loginAdmin(req.body.email, req.body.password);
+    const { email, password, system } = req.body;
+    const data = await loginAdmin(email, password, system);
     res.json({
       success: true,
       message: "Login successful",

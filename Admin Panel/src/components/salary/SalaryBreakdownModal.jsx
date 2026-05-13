@@ -25,11 +25,11 @@ export default function SalaryBreakdownModal({ employee, onClose }) {
   const totalDays = start.daysInMonth();
 
   const insightCards = [
-    { label: 'Paid Days', value: employee.totalPresent, icon: UserCheck, color: 'emerald', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-100' },
+    { label: 'Working Days', value: employee.totalPresent, icon: UserCheck, color: 'emerald', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-100' },
     { label: 'WFH', value: employee.totalWfh || 0, icon: Home, color: 'fuchsia', bg: 'bg-fuchsia-50', text: 'text-fuchsia-700', border: 'border-fuchsia-100' },
     { label: 'Late', value: employee.totalLate || 0, icon: Clock, color: 'amber', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-100' },
-    { label: 'Paid Leave', value: employee.totalLeaves > 0 ? 1 : 0, icon: Calendar, color: 'indigo', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-100' },
-    { label: 'Unpaid L.', value: employee.totalLeaves > 1 ? employee.totalLeaves - 1 : 0, icon: UserX, color: 'rose', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-100' }
+    { label: 'Paid Leave', value: employee.paidLeaves || 0, icon: Calendar, color: 'indigo', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-100' },
+    { label: 'Unpaid L.', value: (employee.totalLeaves || 0) - (employee.paidLeaves || 0), icon: UserX, color: 'rose', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-100' }
   ];
 
   return (

@@ -9,18 +9,24 @@ const getNotifications = async (req, res) => {
     // Managers get notifications targetRole='manager' and userId=req.user.id
     // Users get notifications targetRole='user' and userId=req.user.id
     
+    const { unreadOnly, all } = req.query;
+    const filterRead = (all === 'true') ? '' : 'AND isRead = FALSE';
+
     let sql = `
       SELECT * FROM notifications 
-      WHERE (
+      WHERE 1=1 
+      ${filterRead}
+      AND (
         (targetRole = 'admin' AND (:role = 'admin' OR :role = 'super admin'))
-        OR (userId = :id) -- This covers both 'user' and 'manager' specific notifications
+        OR (userId = :id)
       )
       ORDER BY createdAt DESC
       LIMIT 50
     `;
     
-    console.log(`[Notification Controller] Fetching for UserID: ${id}, Role: ${normalizedRole}`);
+    console.log(`[Notification Controller] Fetching for UserID: ${id}, Role: ${normalizedRole}, All: ${all}`);
     const notifications = await query(sql, { id, role: normalizedRole });
+    console.log(`[Notification Controller] Found ${notifications.length} notifications`);
     
     res.json({ success: true, data: notifications });
   } catch (error) {
@@ -45,7 +51,9 @@ const markAllAsRead = async (req, res) => {
       )
     `;
 
-    await query(sql, { id, role: normalizedRole });
+    console.log(`[Notification Controller] Marking all as read for UserID: ${id}, Role: ${normalizedRole}`);
+    const result = await query(sql, { id, role: normalizedRole });
+    console.log(`[Notification Controller] Affected rows: ${result.affectedRows}`);
 
     res.json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {

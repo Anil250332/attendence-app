@@ -88,7 +88,7 @@ export default function LeaveScreen() {
 
     const formatYMD = (date: Date | null) => {
       if (!date) return '';
-      return date.toISOString().split('T')[0];
+      return getLocalDateString(date);
     };
 
     try {

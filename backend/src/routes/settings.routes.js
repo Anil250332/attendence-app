@@ -4,7 +4,7 @@ const { authenticate, requireSuperAdmin } = require('../middleware/auth.middlewa
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireSuperAdmin);
 
 router.get('/', settingsController.get);
 router.put('/', settingsController.update);

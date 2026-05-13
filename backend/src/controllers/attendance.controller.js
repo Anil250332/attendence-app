@@ -2,7 +2,22 @@ const attendanceService = require('../services/attendance.service');
 
 async function list(req, res, next) {
   try {
-    const result = await attendanceService.listAttendance(req.query);
+    const filters = { ...req.query };
+
+    // Data visibility restriction
+    if (req.user.isEmployee) {
+      if (req.user.role === 'Manager') {
+        // Managers see their own and their subordinates' attendance
+        // Note: The service should handle the OR condition if both are provided, 
+        // but typically a manager wants to see their team.
+        filters.managerId = req.user.id;
+      } else {
+        // Regular employees ONLY see their own attendance
+        filters.employeeId = req.user.id;
+      }
+    }
+
+    const result = await attendanceService.listAttendance(filters);
     res.json({
       success: true,
       message: "Attendance records fetched successfully",

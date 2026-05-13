@@ -73,7 +73,7 @@ export const apiService = {
   getSalaries: () => api.get('/me/salaries').then(res => res.data),
 
   // Notifications
-  getNotifications: () => api.get('/notifications').then(res => res.data),
+  getNotifications: () => api.get('/notifications', { params: { all: 'true' } }).then(res => res.data),
   markNotificationAsRead: (id: number) => api.put(`/notifications/${id}/read`).then(res => res.data),
   markAllNotificationsAsRead: () => api.put('/notifications/read-all').then(res => res.data),
 };

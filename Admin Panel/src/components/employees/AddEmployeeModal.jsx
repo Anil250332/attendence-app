@@ -65,11 +65,11 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
     } else {
       setIsManager(false);
       setSelectedSubordinates([]);
-      
+
       // Calculate Next ID based on current list
       const lastId = employees.length > 0 ? Math.max(...employees.map(e => e.id)) : 0;
       const nextId = lastId + 1;
-      
+
       setFormData({
         name: "",
         emp_id: `EMP-${nextId}`,
@@ -152,7 +152,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) return;
 
     // Clean payload for backend requirements

@@ -143,6 +143,7 @@ async function calculateAttendanceTotals(connection, employeeId, year, month, is
     totalHalfDays: halfDays,
     totalAbsent: absents,
     totalLeaves: leaves,
+    paidLeaves: paidLeaves, // Added: actual paid leaves used this month
     paidLeaveBalance: Math.max(0, leaveBalanceInfo.availableAtStart - paidLeaves)
   };
 }
@@ -213,6 +214,8 @@ async function listSalaries(filters) {
       results.push({
         id: `temp-${emp.id}`, employeeId: emp.id, empId: emp.empId, employeeName: emp.employeeName, baseSalary: emp.baseSalary,
         month, year, totalPresent: totals.totalPresent, unpaidLeaves: totals.unpaidLeaves, status: 'Pending',
+        totalLeaves: totals.totalLeaves,
+        paidLeaves: totals.paidLeaves, // Added missing field
         deductions, finalSalary, totalWfh: totals.totalWfh, totalLate: totals.totalLate, totalHalfDays: totals.totalHalfDays, totalAbsent: totals.totalAbsent
       });
     }
@@ -220,4 +223,93 @@ async function listSalaries(filters) {
   return (filters.status && filters.status !== 'All') ? results.filter(r => r.status === filters.status) : results;
 }
 
-module.exports = { calculateSalary, listSalaries, getYearlyLeaveBalance, updateStatus: async () => {} /* simplified for this edit */ };
+async function updateStatus(payload, adminId) {
+  const { salaryId, status } = payload;
+  
+  return transaction(async (connection) => {
+    await connection.execute(
+      `UPDATE salaries SET status = :status, processed_by_admin_id = :adminId WHERE id = :salaryId`,
+      { salaryId, status, adminId }
+    );
+
+    const [rows] = await connection.execute(
+      `SELECT ${salarySelect} FROM salaries s JOIN employees e ON e.id = s.employee_id WHERE s.id = :salaryId LIMIT 1`,
+      { salaryId }
+    );
+
+    const updated = rows[0];
+
+    if (updated) {
+      await writeAudit(connection, {
+        module: 'salary',
+        entityId: salaryId,
+        action: 'update_status',
+        adminId,
+        newValue: { status }
+      });
+    }
+
+    return updated;
+  });
+}
+
+async function getPayslip(params) {
+  const { employeeId, month, year } = params;
+  const rows = await query(
+    `SELECT ${salarySelect}, e.email, e.department, e.role as empRole, e.joining_date
+     FROM salaries s 
+     JOIN employees e ON e.id = s.employee_id 
+     WHERE s.employee_id = :employeeId AND s.month = :month AND s.year = :year LIMIT 1`,
+    { employeeId, month, year }
+  );
+
+  if (!rows[0]) {
+    const error = new Error('Salary record not found for this period.');
+    error.status = 404;
+    throw error;
+  }
+
+  return rows[0];
+}
+
+async function renderPayslipPdf(data) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 50 });
+    const chunks = [];
+
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    // Header
+    doc.fontSize(20).text('PAYSLIP', { align: 'center' });
+    doc.fontSize(10).text(`${dayjs().month(data.month-1).format('MMMM')} ${data.year}`, { align: 'center' });
+    doc.moveDown(2);
+
+    // Employee Details
+    doc.fontSize(12).text(`Employee Name: ${data.employeeName}`);
+    doc.text(`Employee ID: ${data.empId}`);
+    doc.text(`Department: ${data.department}`);
+    doc.moveDown();
+
+    // Salary Details
+    doc.text('------------------------------------------');
+    doc.text(`Base Salary: ${data.baseSalary}`);
+    doc.text(`Total Present Days: ${data.totalPresent}`);
+    doc.text(`Unpaid Leaves: ${data.unpaidLeaves}`);
+    doc.fillColor('red').text(`Deductions: -${data.deductions}`);
+    doc.fillColor('black').text('------------------------------------------');
+    doc.fontSize(14).font('Helvetica-Bold').text(`Net Payable: ${data.finalSalary}`);
+    
+    doc.end();
+  });
+}
+
+module.exports = { 
+  calculateSalary, 
+  listSalaries, 
+  getYearlyLeaveBalance, 
+  updateStatus, 
+  getPayslip, 
+  renderPayslipPdf 
+};

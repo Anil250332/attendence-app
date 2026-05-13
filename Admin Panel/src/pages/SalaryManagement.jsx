@@ -187,7 +187,7 @@ export default function SalaryManagement() {
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Employee</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Base Salary</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Days</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Paid Days</th>
+                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Working Days</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">WFH</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Late</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Total Leave</th>
@@ -253,12 +253,12 @@ export default function SalaryManagement() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-teal-50 text-teal-600 font-bold text-xs border border-teal-100">
-                        {emp.totalLeaves > 0 ? 1 : 0}
+                        {emp.paidLeaves || 0}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs border border-rose-100">
-                        {emp.totalLeaves > 1 ? emp.totalLeaves - 1 : 0}
+                        {(emp.totalLeaves || 0) - (emp.paidLeaves || 0)}
                       </span>
                     </td>
                     {!isCurrentMonth && (

@@ -5,6 +5,7 @@ import { addNotification, fetchNotifications } from '../store/slices/notificatio
 import { fetchAttendance } from '../store/slices/attendanceSlice';
 import { fetchProfile } from '../store/slices/authSlice';
 import * as Notifications from 'expo-notifications';
+import * as Haptics from 'expo-haptics';
 
 import { API_BASE_URL } from '../constants/api';
 
@@ -59,10 +60,10 @@ export const useSocket = () => {
         console.log('Mobile notification received:', data);
         setLastNotification(data);
         
-        // 1. Show Native Phone Tray Notification
-        showLocalNotification(data);
+        // 1. Haptic feedback
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         
-        // 2. Dispatch to Redux for global state
+        // 2. Dispatch to Redux (This triggers the custom NotificationBanner)
         dispatch(addNotification({
           id: data.id || Date.now(),
           message: data.message,
@@ -70,6 +71,9 @@ export const useSocket = () => {
           isRead: false,
           createdAt: new Date().toISOString()
         }));
+
+        // 3. Show Native Notification (for background or fallback)
+        showLocalNotification(data);
 
         // Data refresh is now handled by REFRESH_DATA event generally,
         // but keeping it here for safety on specific types

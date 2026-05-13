@@ -3,7 +3,7 @@ import API from '../../api/axios';
 
 export const login = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
   try {
-    const response = await API.post('/auth/login', credentials);
+    const response = await API.post('/auth/login', { ...credentials, system: 'admin' });
     if (response.data.success) {
       const { token, user, admin } = response.data.data;
       const adminData = admin || user;

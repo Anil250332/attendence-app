@@ -76,21 +76,21 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Stack.Screen 
+      <Stack.Screen
         options={{
           headerShown: true,
           headerTitle: 'Notifications',
           headerTitleStyle: { fontWeight: 'bold' },
           headerShadowVisible: false,
           headerLeft: () => (
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => {
                 if (router.canGoBack()) {
                   router.back();
                 } else {
                   router.replace('/');
                 }
-              }} 
+              }}
               style={{ marginLeft: 10 }}
             >
               <Feather name="arrow-left" size={24} color="#000" />
@@ -101,10 +101,10 @@ export default function NotificationsScreen() {
               <Text style={{ color: '#61005A', fontWeight: 'bold', fontSize: rf(12) }}>Clear All</Text>
             </TouchableOpacity>
           ) : null,
-        }} 
+        }}
       />
       <StatusBar style="dark" />
-      
+
       {loading ? (
         <View style={styles.centered}>
           <ActivityIndicator size="large" color="#61005A" />

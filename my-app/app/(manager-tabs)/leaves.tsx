@@ -314,7 +314,7 @@ export default function LeavesApprovalScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F8F4FF' },
+  safeArea: { flex: 1, backgroundColor: '#F8F4FF',marginTop:wp(8)},
   stickyHeader: { padding: 24, backgroundColor: '#F8F4FF', zIndex: 10 },
   title: { fontSize: 24, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
   subtitle: { fontSize: 14, color: '#64748B', marginBottom: 20 },

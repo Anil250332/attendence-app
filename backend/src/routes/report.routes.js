@@ -4,7 +4,17 @@ const { authenticate, requirePermission } = require('../middleware/auth.middlewa
 
 const router = express.Router();
 
-router.use(authenticate, requirePermission('attendance')); // Reuse attendance permission for reports
+// Allow access if user has either 'reports' or 'attendance' permission
+router.use(authenticate, (req, res, next) => {
+  const { role, permissions } = req.user;
+  if (role === 'Super Admin' || permissions.includes('reports') || permissions.includes('attendance')) {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: "Permission 'reports' or 'attendance' is required."
+  });
+});
 
 router.get('/summary', reportController.getSummary);
 router.get('/export/pdf', reportController.exportPdf);

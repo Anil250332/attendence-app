@@ -24,7 +24,7 @@ const employeeSelect = `
   updated_at AS updatedAt
 `;
 
-async function listEmployees(filters) {
+async function listEmployees(filters, currentUser) {
   const { where, params } = buildWhere({
     department: filters.department && {
       clause: 'department = :department',
@@ -37,7 +37,12 @@ async function listEmployees(filters) {
     search: filters.search && {
       clause: '(name LIKE :search OR emp_id LIKE :search OR department LIKE :search)',
       params: { search: `%${filters.search}%` }
-    }
+    },
+    // Add manager restriction if the user is a Manager
+    manager_restriction: (currentUser?.isEmployee && currentUser?.role === 'Manager') ? {
+      clause: 'manager_id = :currentUserId',
+      params: { currentUserId: currentUser.id }
+    } : null
   });
 
   const page = parseInt(filters.page) || 1;

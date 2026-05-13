@@ -12,7 +12,7 @@ const {
   updatePassword 
 } = require('../repositories/auth.repository');
 
-async function loginAdmin(email, password) {
+async function loginAdmin(email, password, system = 'mobile') {
   // 1. Try to find in admins table
   let user = await query(
     `SELECT id, name, email, password_hash, role, permissions, status
@@ -26,6 +26,13 @@ async function loginAdmin(email, password) {
 
   // 2. If not found in admins, try employees table (for Mobile App access)
   if (user.length === 0) {
+    // If trying to login to Admin Panel, block employee accounts
+    if (system === 'admin') {
+      const error = new Error('You do not have administrative access to the Admin Panel.');
+      error.status = 403;
+      throw error;
+    }
+
     user = await query(
       `SELECT id, name, email, password_hash, role, manager_id, status
        FROM employees

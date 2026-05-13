@@ -2,7 +2,7 @@ const employeeService = require('../services/employee.service');
 
 async function list(req, res, next) {
   try {
-    const result = await employeeService.listEmployees(req.query);
+    const result = await employeeService.listEmployees(req.query, req.user);
     res.json({
       success: true,
       message: "Employees fetched successfully",

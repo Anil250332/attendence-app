@@ -17,7 +17,7 @@ function buildWhere(filters) {
   const params = {};
 
   Object.entries(filters).forEach(([key, value]) => {
-    if (value === undefined || value === null || value === '') {
+    if (value === undefined || value === null || value === '' || value === false) {
       return;
     }
     clauses.push(value.clause);

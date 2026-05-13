@@ -61,7 +61,11 @@ export default function EmployeesScreen() {
       <StatusBar style="dark" />
       <View style={styles.stickyHeader}>
         <Text style={styles.title}>Employee Directory</Text>
-        <Text style={styles.subtitle}>View all employee details and status</Text>
+        <Text style={styles.subtitle}>
+          {useAppSelector(state => state.auth.user?.role) === 'Manager' 
+            ? 'Manage and track your team members' 
+            : 'View all employee details and status'}
+        </Text>
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
@@ -177,7 +181,7 @@ export default function EmployeesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F8F4FF' },
+  safeArea: { flex: 1, backgroundColor: '#F8F4FF' ,marginTop:wp(8)},
   stickyHeader: { padding: moderateScale(24), backgroundColor: '#F8F4FF', zIndex: 10 },
   title: { fontSize: rf(24), fontWeight: '700', color: '#0F172A', marginBottom: verticalScale(4) },
   subtitle: { fontSize: rf(14), color: '#64748B', marginBottom: verticalScale(20) },

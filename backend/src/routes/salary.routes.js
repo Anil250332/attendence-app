@@ -1,12 +1,12 @@
 const { body, query } = require('express-validator');
 const express = require('express');
 const salaryController = require('../controllers/salary.controller');
-const { authenticate, requirePermission } = require('../middleware/auth.middleware');
+const { authenticate, requirePermission, requireAdmin } = require('../middleware/auth.middleware');
 const { validate } = require('../middleware/validate.middleware');
 
 const router = express.Router();
 
-router.use(authenticate, requirePermission('salary'));
+router.use(authenticate, requireAdmin, requirePermission('salary'));
 
 router.post(
   '/calculate',

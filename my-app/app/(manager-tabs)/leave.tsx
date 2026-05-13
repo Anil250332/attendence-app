@@ -61,7 +61,7 @@ export default function LeaveScreen() {
 
   const formatDate = (date: Date | null) => {
     if (!date) return 'dd/mm/yyyy';
-    return date.toLocaleDateString('en-GB');
+    return date.toLocaleDateString('en-GB'); // dd/mm/yyyy format
   };
 
   const handleStartChange = (event: any, selectedDate?: Date) => {
@@ -87,7 +87,7 @@ export default function LeaveScreen() {
 
     const formatYMD = (date: Date | null) => {
       if (!date) return '';
-      return date.toISOString().split('T')[0];
+      return getLocalDateString(date);
     };
 
     try {
@@ -120,8 +120,10 @@ export default function LeaveScreen() {
       <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
+        {/* Sticky Header */}
         <View style={styles.stickyHeader}>
           <Text style={styles.title}>Apply for Leave</Text>
           <Text style={styles.subtitle}>Submit your leave request</Text>
@@ -130,8 +132,10 @@ export default function LeaveScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
 
+          {/* Leave Type Card */}
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Leave Type</Text>
             <View style={styles.typeGrid}>
@@ -159,6 +163,7 @@ export default function LeaveScreen() {
             </View>
           </View>
 
+          {/* Dates Card */}
           <View style={styles.card}>
             <Text style={styles.inputLabel}>Start Date</Text>
             {Platform.OS === 'web' ? (
@@ -248,6 +253,7 @@ export default function LeaveScreen() {
             )}
           </View>
 
+          {/* Reason Card */}
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
               <Feather name="file-text" size={rf(16)} color="#475569" />
@@ -265,6 +271,7 @@ export default function LeaveScreen() {
             />
           </View>
 
+          {/* Submit Button */}
           <TouchableOpacity
             style={[styles.submitButton, isLoading && { opacity: 0.8 }]}
             activeOpacity={0.8}
@@ -281,6 +288,7 @@ export default function LeaveScreen() {
             )}
           </TouchableOpacity>
 
+          {/* View Status Link */}
           <TouchableOpacity
             style={styles.statusLink}
             activeOpacity={0.7}
@@ -289,6 +297,7 @@ export default function LeaveScreen() {
             <Text style={styles.statusLinkText}>View Leave Status</Text>
           </TouchableOpacity>
 
+          {/* Bottom Padding for Tab Bar */}
           <View style={{ height: hp(12) }} />
         </ScrollView>
       </KeyboardAvoidingView>

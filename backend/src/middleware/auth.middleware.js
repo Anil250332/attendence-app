@@ -69,6 +69,18 @@ function requirePermission(permission) {
   };
 }
 
+function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Authentication is required.' });
+  }
+
+  if (req.user.isEmployee) {
+    return res.status(403).json({ message: 'Access denied. Only administrators can access this resource.' });
+  }
+
+  return next();
+}
+
 function requireSuperAdmin(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication is required.' });
@@ -84,5 +96,6 @@ function requireSuperAdmin(req, res, next) {
 module.exports = {
   authenticate,
   requirePermission,
-  requireSuperAdmin
+  requireSuperAdmin,
+  requireAdmin
 };

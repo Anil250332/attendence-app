@@ -12,6 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSocket } from '@/hooks/useSocket';
+import NotificationBanner from '../components/ui/NotificationBanner';
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
@@ -24,8 +25,8 @@ LogBox.ignoreLogs([
 // Configure notification behavior
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldShowBanner: true,
+    shouldShowAlert: false, // Hide native alert in foreground to use our custom banner
+    shouldShowBanner: false,
     shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
@@ -67,6 +68,7 @@ function AppContent({ onReady }: { onReady: () => void }) {
         <Stack.Screen name="camera-check-in" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="attendance-success" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="leave-success" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="submit-report" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="light" />
     </ThemeProvider>
@@ -112,6 +114,7 @@ export default function RootLayout() {
     <Provider store={store}>
       <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
         <AppContent onReady={() => {}} />
+        <NotificationBanner />
         
         {/* Animated Custom Splash Overlay */}
         <Animated.View 

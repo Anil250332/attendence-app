@@ -1,7 +1,7 @@
 const { body, param, query } = require('express-validator');
 const express = require('express');
 const dailyReportController = require('../controllers/daily-report.controller');
-const { authenticate, requirePermission } = require('../middleware/auth.middleware');
+const { authenticate, requirePermission, requireAdmin } = require('../middleware/auth.middleware');
 const { validate } = require('../middleware/validate.middleware');
 
 const router = express.Router();
@@ -79,6 +79,7 @@ router.post(
 
 router.get(
   '/admin',
+  requireAdmin,
   requirePermission('reports'),
   [
     query('date').optional({ checkFalsy: true }).isISO8601(),
@@ -98,6 +99,7 @@ router.get(
 
 router.get(
   '/admin/:id',
+  requireAdmin,
   requirePermission('reports'),
   [param('id').isInt({ min: 1 })],
   validate,

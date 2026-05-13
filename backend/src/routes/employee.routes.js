@@ -1,15 +1,16 @@
 const { body, param, query } = require('express-validator');
 const express = require('express');
 const employeeController = require('../controllers/employee.controller');
-const { authenticate, requirePermission } = require('../middleware/auth.middleware');
+const { authenticate, requirePermission, requireAdmin } = require('../middleware/auth.middleware');
 const { validate } = require('../middleware/validate.middleware');
 
 const router = express.Router();
 
-router.use(authenticate, requirePermission('employees'));
+// router.use(authenticate, requireAdmin, requirePermission('employees')); // Replaced with per-route auth
 
 router.get(
   '/',
+  authenticate,
   [
     query('status').optional().isIn(['Active', 'Inactive']),
     query('department').optional().isString(),
@@ -21,6 +22,7 @@ router.get(
 
 router.post(
   '/',
+  authenticate, requireAdmin, requirePermission('employees'),
   [
     body('emp_id').isString().notEmpty().withMessage('Employee ID is required.'),
     body('name').isString().notEmpty().withMessage('Name is required.'),
@@ -41,6 +43,7 @@ router.post(
 
 router.put(
   '/:id',
+  authenticate, requireAdmin, requirePermission('employees'),
   [
     param('id').isInt({ min: 1 }),
     body('emp_id').optional().isString(),
@@ -57,6 +60,7 @@ router.put(
 
 router.patch(
   '/:id/toggle-status',
+  authenticate, requireAdmin, requirePermission('employees'),
   [param('id').isInt({ min: 1 })],
   validate,
   employeeController.toggleStatus
@@ -64,6 +68,7 @@ router.patch(
 
 router.delete(
   '/:id',
+  authenticate, requireAdmin, requirePermission('employees'),
   [param('id').isInt({ min: 1 })],
   validate,
   employeeController.remove

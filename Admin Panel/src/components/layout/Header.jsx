@@ -106,7 +106,7 @@ export default function Header() {
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 mt-3 w-96 bg-white rounded-2xl shadow-2xl shadow-slate-200/50 border border-slate-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="absolute right-0 mt-3 w-96 bg-white rounded-2xl shadow-2xl shadow-slate-200/50 border border-slate-100 py-2 z-100 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="px-4 py-3 border-b border-slate-50 flex justify-between items-center">
                 <span className="text-sm font-bold text-slate-800">Notifications ({unreadCount})</span>
                 {unreadCount > 0 && (
@@ -166,7 +166,7 @@ export default function Header() {
           </div>
 
           {isProfileOpen && (
-            <div className="absolute right-0 mt-3 w-48 bg-white rounded-2xl shadow-2xl shadow-slate-200/50 border border-slate-100 py-2 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="absolute right-0 mt-3 w-48 bg-white rounded-2xl shadow-2xl shadow-slate-200/50 border border-slate-100 py-2 z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
               <button 
                 onClick={handleLogout}
                 className="w-full flex items-center gap-3 px-5 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors"

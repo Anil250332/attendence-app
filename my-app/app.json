@@ -54,8 +54,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "8271c602-84bc-49a7-801d-c25ac3980482"
+        "projectId": "58bef8ff-8367-4618-8c10-a6b78217a2b3"
       }
-    }
+    },
+    "owner": "raj771"
   }
 }
