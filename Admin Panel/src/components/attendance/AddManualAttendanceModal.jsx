@@ -22,10 +22,11 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
   });
 
   useEffect(() => {
-    if (isOpen && employees.length === 0) {
-      dispatch(fetchEmployees());
+    if (isOpen) {
+      // Fetch all employees (large limit) so bulk marking works for everyone
+      dispatch(fetchEmployees({ limit: 1000, status: 'Active' }));
     }
-  }, [isOpen, dispatch, employees.length]);
+  }, [isOpen, dispatch]);
 
   if (!isOpen) return null;
 
@@ -137,8 +138,10 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Status *
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                {["Present", "Absent", "WFH", "HalfDay", "Holiday"].map((opt) => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {["Present", "Absent", "WFH", "HalfDay", "Holiday", "Leave", "UnapprovedLeave"].map((opt) => {
+                  const labelMap = { HalfDay: 'Half Day', UnapprovedLeave: 'Unapproved Leave' };
+                  return (
                   <button
                     key={opt}
                     type="button"
@@ -146,13 +149,16 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
                     className={cn(
                       "py-3 px-3 rounded-xl text-sm font-semibold transition-all shadow-sm",
                       formData.status === opt
-                        ? "bg-linear-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20"
+                        ? opt === 'UnapprovedLeave' 
+                          ? "bg-linear-to-r from-red-600 to-orange-600 text-white shadow-md shadow-red-500/20"
+                          : "bg-linear-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/20"
                         : "bg-white/60 text-gray-700 hover:bg-white border border-gray-200/60"
                     )}
                   >
-                    {opt === 'HalfDay' ? 'Half Day' : opt}
+                    {labelMap[opt] || opt}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

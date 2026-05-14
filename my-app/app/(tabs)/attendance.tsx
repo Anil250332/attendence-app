@@ -210,6 +210,10 @@ export default function AttendanceScreen() {
               <View style={[styles.legendBox, { backgroundColor: '#FFEDD5', borderColor: '#F97316' }]} />
               <Text style={styles.legendText}>Leave</Text>
             </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendBox, { backgroundColor: '#F1F5F9', borderColor: '#64748B' }]} />
+              <Text style={styles.legendText}>Holiday</Text>
+            </View>
           </View>
         </View>
 

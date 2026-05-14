@@ -24,7 +24,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
     confirmPassword: "",
     manager_id: "",
     base_salary: "",
-    isPaidLeaveEligible: true
+    isPaidLeaveEligible: false
   });
 
   const [isManager, setIsManager] = useState(false);
@@ -60,7 +60,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         confirmPassword: "",
         manager_id: employeeToEdit.managerId || employeeToEdit.manager_id || "",
         base_salary: employeeToEdit.baseSalary || employeeToEdit.base_salary || "",
-        isPaidLeaveEligible: employeeToEdit.isPaidLeaveEligible !== undefined ? !!employeeToEdit.isPaidLeaveEligible : true
+        isPaidLeaveEligible: employeeToEdit.isPaidLeaveEligible !== undefined ? !!employeeToEdit.isPaidLeaveEligible : false
       });
     } else {
       setIsManager(false);
@@ -83,7 +83,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         confirmPassword: "",
         manager_id: "",
         base_salary: "",
-        isPaidLeaveEligible: true
+        isPaidLeaveEligible: false
       });
     }
   }, [employeeToEdit, isOpen, employees]);
@@ -144,6 +144,11 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       return;
     }
 
+    if (name === "base_salary") {
+      // Prevent negative values and the minus sign
+      if (value.includes('-') || (value !== "" && parseFloat(value) < 0)) return;
+    }
+
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: "" }));
@@ -177,19 +182,22 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
     }
 
     setIsSubmitting(true);
+    setErrors({}); // Clear previous errors
+
     try {
       let result;
       if (employeeToEdit) {
-        result = await dispatch(updateEmployee({ id: employeeToEdit.id, data: payload }));
+        result = await dispatch(updateEmployee({ id: employeeToEdit.id, data: payload })).unwrap();
       } else {
-        result = await dispatch(addEmployee(payload));
+        result = await dispatch(addEmployee(payload)).unwrap();
       }
-
-      if (!result.error) {
-        onClose();
-      }
+      onClose();
     } catch (err) {
       console.error("Submission error:", err);
+      setErrors(prev => ({ 
+        ...prev, 
+        global: err.message || "Email or Employee ID already exists. Please check and try again." 
+      }));
     } finally {
       setIsSubmitting(false);
     }
@@ -223,6 +231,19 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
 
         {/* Body */}
         <div className="p-6 overflow-y-auto">
+          {/* Global Error Banner */}
+          {errors.global && (
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+                <X size={20} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-rose-900">Registration Failed</h4>
+                <p className="text-xs text-rose-600 font-medium">{errors.global}</p>
+              </div>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} id="employee-form" className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {/* Full Name */}
@@ -353,6 +374,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
                   <input
                     type="number"
                     name="base_salary"
+                    min="0"
                     value={formData.base_salary}
                     onChange={handleChange}
                     placeholder="e.g., 25000"

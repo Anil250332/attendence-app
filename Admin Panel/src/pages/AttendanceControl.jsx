@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { 
-  Search, 
-  Filter, 
-  Download, 
-  UserCheck, 
-  UserX, 
-  Clock, 
+import {
+  Search,
+  Filter,
+  Download,
+  UserCheck,
+  UserX,
+  Clock,
   Users,
   MoreVertical,
   CheckCircle2,
@@ -30,20 +30,19 @@ export default function AttendanceControl() {
   const dispatch = useDispatch();
   const { list: attendanceData, pagination, stats: attendanceStats, loading, error } = useSelector((state) => state.attendance);
   const { list: employees } = useSelector((state) => state.employees);
-  
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  const [page, setPage] = useState(1);
+  // const [page, setPage] = useState(1); // Removed pagination
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployeeForDetails, setSelectedEmployeeForDetails] = useState(null);
   const [selectedEmployeeForEdit, setSelectedEmployeeForEdit] = useState(null);
-  
+
   const refreshAttendance = () => {
-    dispatch(fetchAttendance({ 
-      date: selectedDate, 
+    dispatch(fetchAttendance({
+      date: selectedDate,
       search: searchQuery || undefined,
-      page,
-      limit: 10
+      limit: 1000 // Show all
     }));
   };
 
@@ -53,11 +52,11 @@ export default function AttendanceControl() {
     }, 300);
 
     return () => clearTimeout(delayDebounce);
-  }, [dispatch, selectedDate, searchQuery, page]);
+  }, [dispatch, selectedDate, searchQuery]);
 
   useEffect(() => {
-    dispatch(fetchEmployees());
-    
+    dispatch(fetchEmployees({ limit: 1000 }));
+
     // Listen for real-time updates
     socketService.onDataRefresh(() => {
       console.log('[Socket] Refreshing attendance control data...');
@@ -73,14 +72,13 @@ export default function AttendanceControl() {
     dispatch(fetchAttendance({
       date: selectedDate,
       search: searchQuery || undefined,
-      page,
-      limit: 10
+      limit: 1000
     }));
   };
 
   const handleExport = () => {
     if (!attendanceData.length) return;
-    
+
     const headers = ["Employee Name", "Emp ID", "Date", "Check In", "Check Out", "Status", "Manual Entry", "Reason"];
     const csvContent = [
       headers.join(","),
@@ -109,8 +107,8 @@ export default function AttendanceControl() {
 
   const stats = [
     { title: "Total Employees", value: employees.length.toString(), icon: Users, color: "text-violet-600", bg: "bg-violet-100" },
-    { title: "Present Today", value: ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0)).toString(), icon: UserCheck, color: "text-emerald-600", bg: "bg-emerald-100" },
-    { title: "Absent Today", value: (attendanceStats?.Absent || 0).toString(), icon: UserX, color: "text-rose-600", bg: "bg-rose-100" },
+    { title: "Present Today", value: ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0) + (attendanceStats?.Late || 0) + (attendanceStats?.HalfDay || 0)).toString(), icon: UserCheck, color: "text-emerald-600", bg: "bg-emerald-100" },
+    { title: "Absent Today", value: (employees.length - ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0) + (attendanceStats?.Late || 0) + (attendanceStats?.HalfDay || 0) + (attendanceStats?.Leave || 0) + (attendanceStats?.UnapprovedLeave || 0))).toString(), icon: UserX, color: "text-rose-600", bg: "bg-rose-100" },
     { title: "Late Arrivals", value: (attendanceStats?.Late || 0).toString(), icon: Clock, color: "text-amber-600", bg: "bg-amber-100" },
   ];
 
@@ -122,6 +120,10 @@ export default function AttendanceControl() {
         return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-700 border border-rose-200"><XCircle size={12} /> Absent</span>;
       case "Late":
         return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200"><AlertCircle size={12} /> Late</span>;
+      case "Leave":
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-100 text-teal-700 border border-teal-200">Leave</span>;
+      case "UnapprovedLeave":
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 border border-red-200">Unapproved</span>;
       default:
         return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">{status}</span>;
     }
@@ -137,18 +139,17 @@ export default function AttendanceControl() {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <input 
-              type="date" 
-              className="glass-panel border-white/40 rounded-xl px-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm bg-white/50" 
+            <input
+              type="date"
+              className="glass-panel border-white/40 rounded-xl px-4 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm bg-white/50"
               value={selectedDate}
               onChange={(e) => {
                 setSelectedDate(e.target.value);
-                setPage(1);
               }}
             />
-            
+
           </div>
-          <button 
+          <button
             onClick={() => setIsModalOpen(true)}
             className="bg-linear-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 transition-all transform hover:-translate-y-0.5"
           >
@@ -193,14 +194,13 @@ export default function AttendanceControl() {
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setPage(1);
               }}
               className="block w-full pl-9 pr-3 py-2 border border-white/50 rounded-xl leading-5 bg-white/60 placeholder-gray-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 sm:text-sm transition-all shadow-sm"
             />
           </div>
-          
+
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button 
+            <button
               onClick={handleExport}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white/60 border border-white/50 rounded-xl text-sm font-medium text-gray-700 hover:bg-white transition-colors shadow-sm"
             >
@@ -214,6 +214,7 @@ export default function AttendanceControl() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/40 border-b border-white/40">
+                <th className="px-6 py-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-16">S.No</th>
                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Employee</th>
                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Check In</th>
@@ -226,19 +227,22 @@ export default function AttendanceControl() {
             <tbody className="divide-y divide-white/40 bg-white/10">
               {loading && attendanceData.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-4">
-                    <TableSkeleton rows={8} cols={7} />
+                  <td colSpan="8" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={8} />
                   </td>
                 </tr>
               ) : attendanceData.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-10 text-center">
+                  <td colSpan="8" className="px-6 py-10 text-center">
                     <p className="text-sm font-medium text-gray-500">No attendance records found.</p>
                   </td>
                 </tr>
               ) : (
-                attendanceData.map((att) => (
+                attendanceData.map((att, idx) => (
                   <tr key={att.id} className="hover:bg-white/30 transition-colors">
+                    <td className="px-6 py-4 text-sm font-bold text-gray-400">
+                      {idx + 1}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className={cn("h-10 w-10 rounded-full flex items-center justify-center font-bold shadow-sm bg-violet-100 text-violet-600")}>
@@ -269,13 +273,13 @@ export default function AttendanceControl() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="flex items-center justify-center gap-3">
-                        <button 
+                        <button
                           onClick={() => setSelectedEmployeeForDetails(att)}
                           className="text-violet-600 hover:bg-violet-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-violet-100"
                         >
                           <Eye size={18} />
                         </button>
-                        <button 
+                        <button
                           onClick={() => setSelectedEmployeeForEdit(att)}
                           className="text-emerald-600 hover:bg-emerald-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-emerald-100"
                         >
@@ -289,38 +293,14 @@ export default function AttendanceControl() {
             </tbody>
           </table>
         </div>
-        
-        {/* Pagination Footer */}
-        <div className="p-4 border-t border-white/40 bg-white/30 flex items-center justify-between">
-          <p className="text-sm text-gray-500 font-medium">
-            Showing <span className="text-gray-900 font-bold">{attendanceData.length}</span> of <span className="text-gray-900 font-bold">{pagination?.total || 0}</span> employees
-          </p>
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1 || loading}
-              className="px-4 py-2 border border-white/60 rounded-xl bg-white/60 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Previous
-            </button>
-            <div className="flex items-center px-4 bg-violet-50 rounded-xl border border-violet-100">
-              <span className="text-sm font-bold text-violet-600">Page {page} of {pagination?.totalPages || 1}</span>
-            </div>
-            <button 
-              onClick={() => setPage(p => Math.min(pagination?.totalPages || 1, p + 1))}
-              disabled={page >= (pagination?.totalPages || 1) || loading}
-              className="px-4 py-2 border border-white/60 rounded-xl bg-white/60 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+
+
       </div>
-      
+
       {/* Add Manual Attendance Modal */}
-      <AddManualAttendanceModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
+      <AddManualAttendanceModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
       />
 
       {/* Attendance Details Modal */}

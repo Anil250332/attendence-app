@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Download,
   TrendingUp,
@@ -38,6 +38,19 @@ export default function Reports() {
   useEffect(() => {
     dispatch(fetchReportSummary({ days: dateRange }));
   }, [dispatch, dateRange]);
+
+  const avgAttendance = useMemo(() => {
+    if (!summary.attendanceTrends || summary.attendanceTrends.length === 0) return "0%";
+    const totals = summary.attendanceTrends.reduce((acc, curr) => {
+      acc.present += Number(curr.present || 0);
+      acc.absent += Number(curr.absent || 0);
+      return acc;
+    }, { present: 0, absent: 0 });
+    
+    const totalCount = totals.present + totals.absent;
+    if (totalCount === 0) return "0%";
+    return `${Math.round((totals.present / totalCount) * 100)}%`;
+  }, [summary.attendanceTrends]);
 
   const leavePieData = summary.leaveDistribution?.map(item => ({
     name: item.type,
@@ -86,10 +99,7 @@ export default function Reports() {
             <option value="30">Last 30 Days</option>
             <option value="90">Last 90 Days</option>
           </select>
-          <button className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-violet-200 transition-all flex items-center gap-2">
-            <FileSpreadsheet size={18} />
-            Export Data
-          </button>
+          
         </div>
       </div>
 
@@ -118,7 +128,7 @@ export default function Reports() {
       {!loading && summary.attendanceTrends && (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Avg. Attendance" value={`94%`} subValue={`Workforce stability`} icon={TrendingUp} color="violet" />
+            <StatCard title="Avg. Attendance" value={avgAttendance} subValue={`Workforce stability`} icon={TrendingUp} color="violet" />
             <StatCard title="Pending Leaves" value={summary.pendingLeaves || 0} subValue="Requires attention" icon={AlertCircle} color="amber" />
             <StatCard title="Late Rate" value={summary.topLate?.length > 0 ? "High" : "Low"} subValue="Frequent late comers" icon={Clock} color="fuchsia" />
             <StatCard title="Active Employees" value={summary.activeEmployees || 0} subValue="Total workforce" icon={Briefcase} color="emerald" />

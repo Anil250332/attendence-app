@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import io from 'socket.io-client/dist/socket.io.js';
 import { useAppSelector, useAppDispatch } from './useRedux';
 import { addNotification, fetchNotifications } from '../store/slices/notificationSlice';
@@ -19,6 +20,8 @@ export const useSocket = () => {
   const [lastNotification, setLastNotification] = useState<any>(null);
 
   const showLocalNotification = async (data: any) => {
+    if (Platform.OS === 'web') return;
+    
     await Notifications.scheduleNotificationAsync({
       content: {
         title: "Adryter 🚀",
@@ -37,14 +40,16 @@ export const useSocket = () => {
 
       socketRef.current = io(SOCKET_URL, {
         path: '/api/socket.io',
-        transports: ['websocket', 'polling'], // Prioritize WebSocket
+        transports: ['websocket', 'polling'],
       });
 
       socketRef.current.on('connect', () => {
         console.log('Mobile socket connected via WebSocket');
+        // Determine the correct role for socket room assignment
+        const socketRole = user.role?.toLowerCase() === 'manager' ? 'manager' : 'user';
         socketRef.current?.emit('authenticate', { 
           userId: user.id, 
-          role: user.role === 'Manager' ? 'manager' : 'user' 
+          role: socketRole
         });
       });
 
@@ -54,14 +59,19 @@ export const useSocket = () => {
         dispatch(fetchAttendance(30));
         dispatch(fetchProfile());
         dispatch(fetchNotifications());
+        // NOTE: Leave data refresh is handled by the leaves screen itself via lastNotification
       });
 
       socketRef.current.on('notification', (data: any) => {
         console.log('Mobile notification received:', data);
-        setLastNotification(data);
+        
+        // Always update lastNotification so leaves screen can react
+        setLastNotification({ ...data, _ts: Date.now() });
         
         // 1. Haptic feedback
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
         
         // 2. Dispatch to Redux (This triggers the custom NotificationBanner)
         dispatch(addNotification({
@@ -75,9 +85,12 @@ export const useSocket = () => {
         // 3. Show Native Notification (for background or fallback)
         showLocalNotification(data);
 
-        // Data refresh is now handled by REFRESH_DATA event generally,
-        // but keeping it here for safety on specific types
-        if (data.type === 'ATTENDANCE_MARKED' || data.type === 'CHECK_IN' || data.type === 'CHECK_OUT') {
+        // 4. Refresh attendance/profile on relevant events
+        if (
+          data.type === 'ATTENDANCE_MARKED' || 
+          data.type === 'CHECK_IN' || 
+          data.type === 'CHECK_OUT'
+        ) {
           dispatch(fetchAttendance(30));
           dispatch(fetchProfile());
         }

@@ -15,9 +15,7 @@ export default function SalaryManagement() {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [currentDate, setCurrentDate] = useState(dayjs());
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+
 
   // Check if selected month is the currently running month
   const isCurrentMonth = currentDate.month() === dayjs().month() && currentDate.year() === dayjs().year();
@@ -27,26 +25,16 @@ export default function SalaryManagement() {
       month: currentDate.month() + 1,
       year: currentDate.year(),
     }));
-    setCurrentPage(1);
   }, [dispatch, currentDate]);
 
-  // Reset page when filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filter]);
+
 
   // Filter data on frontend based on filter state
   const filteredData = filter === "All"
     ? salaryData
     : salaryData.filter(s => s.status === filter);
 
-  // Pagination logic
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const paginatedData = filteredData.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
+  // Calculate Payout stats
   const totalPayout = salaryData.reduce((acc, curr) => acc + Number(curr.finalSalary || 0), 0);
   const totalDeductions = salaryData.reduce((acc, curr) => acc + Number(curr.deductions || 0), 0);
   const pendingCount = salaryData.filter(s => s.status === 'Pending').length;
@@ -61,9 +49,6 @@ export default function SalaryManagement() {
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200">{status}</span>;
     }
   };
-
-  // Determine column count for colspan
-  const colCount = isCurrentMonth ? 10 : 13;
 
   return (
     <div className="pb-8 space-y-6">
@@ -183,160 +168,174 @@ export default function SalaryManagement() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-max">
             <thead>
-              <tr className="bg-white/40 border-b border-white/40">
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Employee</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Base Salary</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Days</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Working Days</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">WFH</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Late</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Total Leave</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Paid Leave</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Unpaid Leave</th>
+              {/* Group Header Row */}
+              <tr className="bg-white/50 border-b border-white/30">
+                <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50 w-16">S.No</th>
+                <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50">Employee</th>
+                <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50">Base Salary</th>
+                <th rowSpan={2} className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-center align-bottom border-r border-gray-100/50">Days</th>
+                <th rowSpan={2} className="px-4 py-3 text-xs font-bold text-indigo-600 uppercase tracking-wider text-center align-bottom border-r border-gray-100/50 bg-indigo-50/5">Working Days</th>
+                <th colSpan={4} className="px-2 py-2 text-xs font-bold text-emerald-600 uppercase tracking-wider text-center border-r border-gray-100/50 bg-emerald-50/40">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Working Days
+                  </span>
+                </th>
+                <th colSpan={3} className="px-2 py-2 text-xs font-bold text-rose-600 uppercase tracking-wider text-center border-r border-gray-100/50 bg-rose-50/40">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                    Leave
+                  </span>
+                </th>
                 {!isCurrentMonth && (
                   <>
-                    <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Deductions</th>
-                    <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Final Salary</th>
-                    <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
+                    <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50">Deductions</th>
+                    <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50">Final Salary</th>
+                    <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom border-r border-gray-100/50">Status</th>
                   </>
                 )}
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                <th rowSpan={2} className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider align-bottom">Actions</th>
+              </tr>
+              {/* Sub Header Row */}
+              <tr className="bg-white/40 border-b border-white/40">
+                <th className="px-3 py-2.5 text-[10px] font-bold text-emerald-600 uppercase tracking-wider text-center bg-emerald-50/20 border-r border-gray-100/30">Present</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-blue-600 uppercase tracking-wider text-center bg-blue-50/20 border-r border-gray-100/30">WFH</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-amber-600 uppercase tracking-wider text-center bg-amber-50/20 border-r border-gray-100/30">Late</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-violet-600 uppercase tracking-wider text-center bg-violet-50/20 border-r border-gray-100/50">Half Day</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-teal-600 uppercase tracking-wider text-center bg-teal-50/20 border-r border-gray-100/30">Paid</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-rose-600 uppercase tracking-wider text-center bg-rose-50/20 border-r border-gray-100/30">Unpaid</th>
+                <th className="px-3 py-2.5 text-[10px] font-bold text-red-600 uppercase tracking-wider text-center bg-red-50/20 border-r border-gray-100/50">Unapproved</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/40 bg-white/10">
               {loading && salaryData.length === 0 ? (
                 <tr>
-                  <td colSpan={colCount} className="px-6 py-4">
-                    <TableSkeleton rows={8} cols={colCount} />
+                  <td colSpan={15} className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={15} />
                   </td>
                 </tr>
-              ) : paginatedData.length === 0 ? (
+              ) : filteredData.length === 0 ? (
                 <tr>
-                  <td colSpan={colCount} className="px-6 py-10 text-center">
+                  <td colSpan={15} className="px-6 py-10 text-center">
                     <p className="text-sm font-medium text-gray-500">No salary records found for this period.</p>
                   </td>
                 </tr>
               ) : (
-                paginatedData.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-white/30 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex flex-col">
-                        <p className="text-sm font-bold text-gray-900">{emp.employeeName}</p>
-                        <p className="text-xs text-gray-500 font-medium">{emp.empId}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
-                      ₹{Number(emp.baseSalary).toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-700">
-                      {currentDate.daysInMonth()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-emerald-50 text-emerald-600 font-bold text-xs border border-emerald-100">
-                        {emp.totalPresent}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-blue-50 text-blue-600 font-bold text-xs border border-blue-100">
-                        {emp.totalWfh || 0}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-amber-50 text-amber-600 font-bold text-xs border border-amber-100">
-                        {emp.totalLate || 0}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-xs border border-indigo-100">
-                        {emp.totalLeaves || 0}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-teal-50 text-teal-600 font-bold text-xs border border-teal-100">
-                        {emp.paidLeaves || 0}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs border border-rose-100">
-                        {(emp.totalLeaves || 0) - (emp.paidLeaves || 0)}
-                      </span>
-                    </td>
-                    {!isCurrentMonth && (
-                      <>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-rose-600">
-                          -₹{Number(emp.deductions || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-blue-600">
-                          ₹{Number(emp.finalSalary || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          {getStatusBadge(emp.status)}
-                        </td>
-                      </>
-                    )}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => setSelectedEmployee(emp)}
-                          className="text-blue-600 hover:bg-blue-50 transition-colors p-1.5 rounded-lg inline-flex items-center justify-center"
-                          title="View Breakdown"
-                        >
-                          <Eye size={18} />
-                        </button>
-                        {!isCurrentMonth && (
+                filteredData.map((emp, index) => {
+                  const unpaidLeaveDisplay = (emp.unpaidLeaves || 0) + (emp.totalAbsent || 0);
+                  return (
+                    <tr key={emp.id} className="hover:bg-white/30 transition-colors">
+                      <td className="px-5 py-4 text-sm font-bold text-gray-400 border-r border-gray-50/50">
+                        {index + 1}
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap border-r border-gray-50/50">
+                        <div className="flex flex-col">
+                          <p className="text-sm font-bold text-gray-900">{emp.employeeName}</p>
+                          <p className="text-xs text-gray-500 font-medium">{emp.empId}</p>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-gray-900 border-r border-gray-50/50">
+                        ₹{Number(emp.baseSalary).toLocaleString('en-IN')}
+                      </td>
+                      {/* Days = Fixed 30 */}
+                      <td className="px-4 py-4 whitespace-nowrap text-center border-r border-gray-50/50">
+                        <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-gray-100 text-gray-700 font-bold text-xs border border-gray-200">
+                          30
+                        </span>
+                      </td>
+                      {/* Working Days Baseline */}
+                      <td className="px-4 py-4 whitespace-nowrap text-center border-r border-gray-50/50">
+                        <span className="inline-flex items-center justify-center min-w-[32px] h-8 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs border border-indigo-100">
+                          {emp.totalWorkingDays || 0}
+                        </span>
+                      </td>
+                      {/* Working Days: Present */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-emerald-50 text-emerald-600 font-bold text-xs border border-emerald-100">
+                          {(emp.presentDays || 0) + (emp.holidayDays || 0)}
+                        </span>
+                      </td>
+                      {/* Working Days: WFH */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-blue-50 text-blue-600 font-bold text-xs border border-blue-100">
+                          {emp.wfhDays ?? emp.totalWfh ?? 0}
+                        </span>
+                      </td>
+                      {/* Working Days: Late */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-amber-50 text-amber-600 font-bold text-xs border border-amber-100">
+                          {emp.lateDays ?? emp.totalLate ?? 0}
+                        </span>
+                      </td>
+                      {/* Working Days: Half Day */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center border-r border-gray-50/50">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-violet-50 text-violet-600 font-bold text-xs border border-violet-100">
+                          {emp.halfDays ?? emp.totalHalfDays ?? 0}
+                        </span>
+                      </td>
+                      {/* Leave: Paid */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-teal-50 text-teal-600 font-bold text-xs border border-teal-100">
+                          {emp.isPaidLeaveEligible ? (emp.paidLeaves || 0) : '—'}
+                        </span>
+                      </td>
+                      {/* Leave: Unpaid */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center border-r border-gray-50/30">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-rose-50 text-rose-600 font-bold text-xs border border-rose-100">
+                          {unpaidLeaveDisplay}
+                        </span>
+                      </td>
+                      {/* Leave: Unapproved */}
+                      <td className="px-3 py-4 whitespace-nowrap text-center border-r border-gray-50/50">
+                        <span className="inline-flex items-center justify-center min-w-[28px] h-7 rounded-md bg-red-50 text-red-600 font-bold text-xs border border-red-100">
+                          {emp.unapprovedLeaves || 0}
+                        </span>
+                      </td>
+                      {!isCurrentMonth && (
+                        <>
+                          <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-rose-600 border-r border-gray-50/50">
+                            -₹{Number(emp.deductions || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-blue-600 border-r border-gray-50/50">
+                            ₹{Number(emp.finalSalary || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="px-5 py-4 whitespace-nowrap border-r border-gray-50/50">
+                            {getStatusBadge(emp.status)}
+                          </td>
+                        </>
+                      )}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
                           <button
-                            onClick={() => dispatch(processSalary({ employeeId: emp.employeeId, month: currentDate.month() + 1, year: currentDate.year() }))}
-                            className="text-emerald-600 hover:bg-emerald-50 transition-colors p-1.5 rounded-lg inline-flex items-center justify-center"
-                            title="Process Salary"
+                            onClick={() => setSelectedEmployee(emp)}
+                            className="text-blue-600 hover:bg-blue-50 transition-colors p-1.5 rounded-lg inline-flex items-center justify-center"
+                            title="View Breakdown"
                           >
-                            <FileOutput size={18} />
+                            <Eye size={18} />
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {!isCurrentMonth && (
+                            <button
+                              onClick={() => dispatch(processSalary({ employeeId: emp.employeeId, month: currentDate.month() + 1, year: currentDate.year() }))}
+                              className="text-emerald-600 hover:bg-emerald-50 transition-colors p-1.5 rounded-lg inline-flex items-center justify-center"
+                              title="Process Salary"
+                            >
+                              <FileOutput size={18} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
-        </div>
-
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-white/40 bg-white/30 flex items-center justify-between">
+          <div className="p-4 border-t border-white/40 bg-white/30">
             <p className="text-xs text-gray-500 font-medium">
-              Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredData.length)} of {filteredData.length}
+              Showing total <span className="text-gray-900 font-bold">{filteredData.length}</span> employees
             </p>
-            <div className="flex items-center gap-1">
-              <button 
-                onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} 
-                disabled={currentPage === 1} 
-                className="p-1.5 border border-gray-200 rounded-lg hover:bg-white disabled:opacity-50"
-              >
-                <ChevronLeft size={16}/>
-              </button>
-              {[...Array(totalPages)].map((_, i) => (
-                <button 
-                  key={i} 
-                  onClick={() => setCurrentPage(i+1)} 
-                  className={cn(
-                    "w-8 h-8 text-xs font-bold rounded-lg", 
-                    currentPage === i+1 ? "bg-violet-600 text-white" : "hover:bg-white text-gray-600"
-                  )}
-                >
-                  {i+1}
-                </button>
-              ))}
-              <button 
-                onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} 
-                disabled={currentPage === totalPages} 
-                className="p-1.5 border border-gray-200 rounded-lg hover:bg-white disabled:opacity-50"
-              >
-                <ChevronRight size={16}/>
-              </button>
-            </div>
           </div>
-        )}
+        </div>
       </div>
 
       <SalaryBreakdownModal

@@ -24,25 +24,42 @@ export default function ManagerReportsScreen() {
   }, [load]));
 
   const handleEnable = async (employeeId: number, name: string) => {
-    Alert.alert(
-      'Enable Submission',
-      `Allow ${name} to submit or update their report for today even after the 8:00 PM deadline?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Enable', 
-          onPress: async () => {
-            const result = await dispatch(enableEmployeeTodayReport({ employeeId }));
-            if (enableEmployeeTodayReport.fulfilled.match(result)) {
-              Alert.alert('Success', `${name} can now submit today's report.`);
-              load();
-            } else {
-              Alert.alert('Error', String(result.payload || 'Failed to enable submission.'));
-            }
-          }
+    const doEnable = async () => {
+      try {
+        console.log(`[Manager] Enabling report for employeeId=${employeeId}, name=${name}`);
+        const result = await dispatch(enableEmployeeTodayReport({ employeeId }));
+        console.log('[Manager] Enable result:', result);
+        if (enableEmployeeTodayReport.fulfilled.match(result)) {
+          Alert.alert('Success', `${name} can now submit today's report.`);
+          load();
+        } else {
+          const errorMsg = String(result.payload || 'Failed to enable submission.');
+          console.error('[Manager] Enable failed:', errorMsg);
+          Alert.alert('Error', errorMsg);
         }
-      ]
-    );
+      } catch (err: any) {
+        console.error('[Manager] Enable exception:', err);
+        Alert.alert('Error', err?.message || 'Something went wrong');
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      // Web: use window.confirm for reliable cross-platform behavior
+      const confirmed = window.confirm(`Allow ${name} to submit or update their report for today even after the deadline?`);
+      if (confirmed) {
+        await doEnable();
+      }
+    } else {
+      // Mobile: use native Alert
+      Alert.alert(
+        'Enable Submission',
+        `Allow ${name} to submit or update their report for today even after the deadline?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Enable', onPress: doEnable }
+        ]
+      );
+    }
   };
 
   const renderTodayItem = ({ item }: { item: any }) => (

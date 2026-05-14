@@ -14,20 +14,19 @@ export default function LeaveManagement() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedRequest, setSelectedRequest] = useState(null);
 
-  const [page, setPage] = useState(1);
+  // const [page, setPage] = useState(1); // Removed pagination
 
   useEffect(() => {
     const delayDebounce = setTimeout(() => {
       dispatch(fetchLeaves({ 
         adminStatus: statusFilter === 'All' ? undefined : statusFilter,
         search: searchQuery || undefined,
-        page,
-        limit: 10
+        limit: 1000 // Show all
       }));
     }, 300);
 
     return () => clearTimeout(delayDebounce);
-  }, [dispatch, statusFilter, searchQuery, page]);
+  }, [dispatch, statusFilter, searchQuery]);
 
   const handleStatusUpdate = async (id, status) => {
     if (status === 'Rejected') {
@@ -87,8 +86,7 @@ export default function LeaveManagement() {
           dispatch(fetchLeaves({
             adminStatus: statusFilter === 'All' ? undefined : statusFilter,
             search: searchQuery || undefined,
-            page,
-            limit: 10
+            limit: 1000
           }));
         }}
       />
@@ -120,7 +118,6 @@ export default function LeaveManagement() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setPage(1); // Reset to page 1 on search
                 }}
                 className="block w-full pl-11 pr-4 py-2.5 border border-white/60 rounded-xl bg-white/60 text-sm placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 transition-all shadow-sm"
               />
@@ -132,7 +129,6 @@ export default function LeaveManagement() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
-                setPage(1); // Reset to page 1 on filter
               }}
               className="block w-full px-4 py-2.5 border border-white/60 rounded-xl bg-white/60 text-sm text-gray-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 transition-all shadow-sm appearance-none cursor-pointer"
             >
@@ -149,6 +145,7 @@ export default function LeaveManagement() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/40 border-b border-white/40">
+                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-16">S.No</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Employee</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Leave Type</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Dates</th>
@@ -161,24 +158,27 @@ export default function LeaveManagement() {
             <tbody className="divide-y divide-white/40 bg-white/10">
               {loading && leaveRequests.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-4">
-                    <TableSkeleton rows={8} cols={7} />
+                  <td colSpan="8" className="px-6 py-4">
+                    <TableSkeleton rows={8} cols={8} />
                   </td>
                 </tr>
               ) : leaveRequests.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-10 text-center">
+                  <td colSpan="8" className="px-6 py-10 text-center">
                     <p className="text-sm font-medium text-gray-500">No leave requests found.</p>
                   </td>
                 </tr>
               ) : (
-                leaveRequests.map((req) => {
+                leaveRequests.map((req, idx) => {
                   // If it's a manager or person with no manager, hide manager status
                   const isIndependent = req.employeeRole === 'Manager' || !req.managerId;
                   const canAdminApprove = req.adminStatus === 'Pending' && (isIndependent || req.managerStatus === 'Approved');
 
                   return (
                     <tr key={req.id} className="hover:bg-white/30 transition-colors">
+                      <td className="px-6 py-4 text-sm font-bold text-gray-400">
+                        {idx + 1}
+                      </td>
                       <td className="px-6 py-5 whitespace-nowrap">
                         <div className="flex flex-col">
                           <p className="text-sm font-bold text-gray-900">{req.employeeName}</p>
@@ -224,14 +224,16 @@ export default function LeaveManagement() {
                             <>
                               <button 
                                 onClick={() => handleStatusUpdate(req.id, 'Approved')}
-                                className="text-emerald-600 hover:bg-emerald-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-emerald-100"
+                                disabled={loading}
+                                className="text-emerald-600 hover:bg-emerald-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-emerald-100 disabled:opacity-50"
                                 title="Quick Approve"
                               >
                                 <Check size={18} />
                               </button>
                               <button 
                                 onClick={() => handleStatusUpdate(req.id, 'Rejected')}
-                                className="text-rose-600 hover:bg-rose-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-rose-100"
+                                disabled={loading}
+                                className="text-rose-600 hover:bg-rose-50 transition-colors p-2 rounded-lg inline-flex items-center justify-center border border-rose-100 disabled:opacity-50"
                                 title="Quick Reject"
                               >
                                 <XCircle size={18} />
@@ -248,31 +250,7 @@ export default function LeaveManagement() {
           </table>
         </div>
 
-        {/* Pagination Controls */}
-        <div className="p-6 border-t border-white/40 bg-white/30 flex items-center justify-between">
-          <p className="text-sm text-gray-500 font-medium">
-            Showing <span className="text-gray-900 font-bold">{leaveRequests.length}</span> of <span className="text-gray-900 font-bold">{pagination?.total || 0}</span> results
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1 || loading}
-              className="px-4 py-2 border border-white/60 rounded-xl bg-white/60 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Previous
-            </button>
-            <div className="flex items-center px-4 bg-violet-50 rounded-xl border border-violet-100">
-              <span className="text-sm font-bold text-violet-600">Page {page} of {pagination?.totalPages || 1}</span>
-            </div>
-            <button
-              onClick={() => setPage(p => Math.min(pagination?.totalPages || 1, p + 1))}
-              disabled={page >= (pagination?.totalPages || 1) || loading}
-              className="px-4 py-2 border border-white/60 rounded-xl bg-white/60 text-sm font-semibold text-gray-700 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+
       </div>
       
       {/* Details Modal */}

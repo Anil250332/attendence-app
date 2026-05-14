@@ -16,15 +16,12 @@ export default function EmployeeManagement() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const params = {
-        page: currentPage,
-        limit: itemsPerPage
+        limit: 1000 // Fetch all
       };
       if (searchQuery) params.search = searchQuery;
       if (departmentFilter !== "All") params.department = departmentFilter;
@@ -34,18 +31,21 @@ export default function EmployeeManagement() {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery, departmentFilter, statusFilter, currentPage]);
+  }, [dispatch, searchQuery, departmentFilter, statusFilter]);
 
-  // Extract unique departments dynamically
-  const departments = useMemo(() => {
-    const depts = new Set(employeesData.map(e => e.department).filter(Boolean));
-    return ["All", ...Array.from(depts)];
-  }, [employeesData]);
+  // Department list consistent with AddEmployeeModal
+  const departments = [
+    "All",
+    "Creative teem",
+    "Engineering",
+    "Marketing",
+    "Sales",
+    "HR",
+    "Operations",
+    "Finance"
+  ];
 
-  // Reset to first page on filter change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, departmentFilter, statusFilter]);
+
 
   const handleToggleStatus = async (emp) => {
     const action = emp.status === 'Active' ? 'deactivate' : 'activate';
@@ -61,9 +61,7 @@ export default function EmployeeManagement() {
     { title: "Departments", value: (departments.length - 1).toString(), valueColor: "text-blue-600" },
   ];
 
-  // Pagination logic
-  const totalPages = Math.ceil(total / itemsPerPage);
-  const paginatedData = employeesData; // Already paginated by server
+  const paginatedData = employeesData;
 
   return (
     <div className="pb-8">
@@ -190,7 +188,7 @@ export default function EmployeeManagement() {
                 paginatedData.map((emp, idx) => (
                   <tr key={emp.id} className="hover:bg-white/30 transition-colors">
                     <td className="px-6 py-4 text-sm font-bold text-gray-400">
-                      {(currentPage - 1) * itemsPerPage + idx + 1}
+                      {idx + 1}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -255,20 +253,7 @@ export default function EmployeeManagement() {
           </table>
         </div>
 
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-white/40 bg-white/30 flex items-center justify-between">
-            <p className="text-xs text-gray-500 font-medium">
-              Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, total)} of {total}
-            </p>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} disabled={currentPage === 1} className="p-1.5 border border-gray-200 rounded-lg hover:bg-white disabled:opacity-50"><ChevronLeft size={16}/></button>
-              {[...Array(totalPages)].map((_, i) => (
-                <button key={i} onClick={() => setCurrentPage(i+1)} className={cn("w-8 h-8 text-xs font-bold rounded-lg", currentPage === i+1 ? "bg-violet-600 text-white" : "hover:bg-white text-gray-600")}>{i+1}</button>
-              ))}
-              <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} disabled={currentPage === totalPages} className="p-1.5 border border-gray-200 rounded-lg hover:bg-white disabled:opacity-50"><ChevronRight size={16}/></button>
-            </div>
-          </div>
-        )}
+
       </div>
       
       <AddEmployeeModal 

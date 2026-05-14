@@ -61,6 +61,7 @@ async function getSalaryHistory(employeeId) {
     `SELECT id, month, year, base_salary AS baseSalary, 
             total_present AS totalPresent, total_leaves AS totalLeaves, 
             unpaid_leaves AS unpaidLeaves, deductions, final_salary AS finalSalary, 
+            adjustment_review AS adjustmentReview, adjustment_amount AS adjustmentAmount,
             status, created_at AS createdAt
      FROM salaries
      WHERE employee_id = :employeeId

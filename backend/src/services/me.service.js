@@ -67,38 +67,20 @@ async function markMyAttendance(employeeId, { type, photo, location }) {
 }
 
 async function applyForLeave(employeeId, payload) {
-  const dayjs = require('dayjs');
-  const start = dayjs(payload.startDate).startOf('day');
-  const end = dayjs(payload.endDate).startOf('day');
-  const today = dayjs().startOf('day');
-  const minAllowed = today.add(2, 'day');
-
-  if (start.isBefore(minAllowed)) {
-    const error = new Error('Leave apply karne ke liye kam se kam 2 din pehle apply karna hoga.');
-    error.status = 400;
-    throw error;
-  }
-
-  const totalDays = end.diff(start, 'day') + 1;
-
+  // Delegate to the centralized leave service which handles:
+  // - Manager ID lookup and conditional manager_status
+  // - Manager notification
+  // - Admin notification
+  // - Audit trail
+  const leaveService = require('./leave.service');
+  
   const leavePayload = {
     employeeId,
-    ...payload,
-    totalDays
+    ...payload
   };
 
-  await meRepository.createLeaveRequest(leavePayload);
-
-  // Notify Admins
-  const profile = await meRepository.getProfile(employeeId);
-  await sendNotification('admin', null, NotificationTypes.LEAVE_APPLIED, `${profile.name} has applied for a leave (${payload.type}) from ${payload.startDate} to ${payload.endDate}`, {
-    employeeId,
-    leaveType: payload.type,
-    startDate: payload.startDate,
-    endDate: payload.endDate
-  });
-
-  return { message: 'Leave request submitted successfully.' };
+  const result = await leaveService.createLeave(leavePayload);
+  return { message: 'Leave request submitted successfully.', data: result };
 }
 
 module.exports = {

@@ -88,7 +88,11 @@ export default function AttendanceScreen() {
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const currentMonthName = `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
 
-  const recentLogs = [...logs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
+  const [attPage, setAttPage] = useState(1);
+  const LIMIT = 5;
+
+  const sortedLogs = [...logs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const paginatedLogs = sortedLogs.slice((attPage - 1) * LIMIT, attPage * LIMIT);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -176,10 +180,94 @@ export default function AttendanceScreen() {
               <View style={[styles.legendBox, { backgroundColor: '#FFEDD5', borderColor: '#F97316' }]} />
               <Text style={styles.legendText}>Leave</Text>
             </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendBox, { backgroundColor: '#F1F5F9', borderColor: '#64748B' }]} />
+              <Text style={styles.legendText}>Holiday</Text>
+            </View>
           </View>
         </View>
+
+        {/* Recent Activity Section */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.titleWithIcon}>
+              <MaterialCommunityIcons name="clock-outline" size={rf(20)} color="#61005A" />
+              <Text style={styles.sectionTitle}>Attendance Logs</Text>
+            </View>
+          </View>
+          
+          <View style={styles.listContainer}>
+            {loading && logs.length === 0 ? (
+              <ActivityIndicator style={{ padding: 30 }} color="#61005A" />
+            ) : sortedLogs.length > 0 ? (
+              <>
+                {paginatedLogs.map((log, index) => {
+                  const badge = {
+                    present: { bg: '#DCFCE7', text: '#16A34A' },
+                    absent: { bg: '#FEE2E2', text: '#EF4444' },
+                    leave: { bg: '#FFEDD5', text: '#F97316' },
+                    holiday: { bg: '#F1F5F9', text: '#64748B' },
+                  }[log.status.toLowerCase()] || { bg: '#F1F5F9', text: '#64748B' };
+
+                  return (
+                    <View key={log.id || index} style={[styles.logItem, index < paginatedLogs.length - 1 && styles.logItemDivider]}>
+                      <View style={styles.logDateRow}>
+                        <Text style={styles.logDate}>
+                          {new Date(log.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}
+                        </Text>
+                        <View style={[styles.logStatusBadge, { backgroundColor: badge.bg }]}>
+                          <Text style={[styles.logStatusText, { color: badge.text }]}>{log.status}</Text>
+                        </View>
+                      </View>
+
+                      {!['Leave', 'Absent', 'Holiday'].includes(log.status) && (
+                        <View style={styles.timeCard}>
+                          <View style={styles.timeSection}>
+                            <Text style={styles.timeLabel}>IN</Text>
+                            <Text style={styles.timeValue}>{log.checkIn ? log.checkIn.substring(0, 5) : '--:--'}</Text>
+                          </View>
+                          <View style={styles.timeDivider} />
+                          <View style={styles.timeSection}>
+                            <Text style={styles.timeLabel}>OUT</Text>
+                            <Text style={styles.timeValue}>{log.checkOut ? log.checkOut.substring(0, 5) : '--:--'}</Text>
+                          </View>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+
+                {/* Pagination */}
+                {sortedLogs.length > LIMIT && (
+                  <View style={styles.pagination}>
+                    <TouchableOpacity 
+                      disabled={attPage === 1}
+                      onPress={() => setAttPage(p => p - 1)}
+                      style={[styles.pageBtn, attPage === 1 && { opacity: 0.5 }]}
+                    >
+                      <Feather name="chevron-left" size={rf(18)} color="#61005A" />
+                    </TouchableOpacity>
+                    <Text style={styles.pageInfo}>Page {attPage}</Text>
+                    <TouchableOpacity 
+                      disabled={attPage * LIMIT >= sortedLogs.length}
+                      onPress={() => setAttPage(p => p + 1)}
+                      style={[styles.pageBtn, attPage * LIMIT >= sortedLogs.length && { opacity: 0.5 }]}
+                    >
+                      <Feather name="chevron-right" size={rf(18)} color="#61005A" />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </>
+            ) : (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>No attendance logs found</Text>
+              </View>
+            )}
+          </View>
+        </View>
+
         {/* Padding for tab bar */}
-        <View style={{ height: hp(12) }} />
+        <View style={{ height: hp(15) }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -192,7 +280,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: wp(6),
-    paddingTop: verticalScale(48),
+    paddingTop: verticalScale(24),
   },
   header: {
     marginBottom: verticalScale(24),
@@ -307,71 +395,48 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
   },
-  sectionTitle: {
-    fontSize: rf(18),
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: verticalScale(16),
-  },
-  recentList: {
+  sectionCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: scale(20),
-    paddingHorizontal: scale(20),
+    borderRadius: scale(24),
+    marginBottom: verticalScale(20),
+    overflow: 'hidden',
     ...Platform.select({
-      ios: {
-        shadowColor: '#94A3B8',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        boxShadow: '0 4px 8px rgba(148, 163, 184, 0.1)',
-      }
+      ios: { shadowColor: '#94A3B8', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12 },
+      android: { elevation: 3 },
+      web: { boxShadow: '0 4px 12px rgba(148, 163, 184, 0.1)' }
     }),
   },
-  recentItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  sectionHeader: {
+    paddingHorizontal: scale(20),
     paddingVertical: verticalScale(16),
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
   },
-  recentItemBorder: {
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-  recentLeft: {
+  titleWithIcon: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
+  sectionTitle: { fontSize: rf(16), fontWeight: '800', color: '#0F172A' },
+  listContainer: { paddingHorizontal: scale(20) },
+  logItem: { paddingVertical: verticalScale(16) },
+  logItemDivider: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  logDateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: verticalScale(12) },
+  logDate: { fontSize: rf(15), fontWeight: '600', color: '#334155' },
+  logStatusBadge: { paddingHorizontal: scale(10), paddingVertical: verticalScale(4), borderRadius: scale(8) },
+  logStatusText: { fontSize: rf(11), fontWeight: '700' },
+  timeCard: {
     flexDirection: 'row',
+    backgroundColor: '#F8FAFC',
+    borderRadius: scale(16),
+    padding: moderateScale(16),
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F1F5F9'
   },
-  recentIconBg: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: scale(16),
-  },
-  recentTitle: {
-    fontSize: rf(15),
-    fontWeight: '600',
-    color: '#0F172A',
-    marginBottom: verticalScale(4),
-  },
-  recentStatus: {
-    fontSize: rf(13),
-    color: '#64748B',
-  },
-  recentRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  recentTime: {
-    fontSize: rf(13),
-    color: '#64748B',
-    marginLeft: scale(4),
-    fontWeight: '500',
-  },
+  timeSection: { flex: 1, alignItems: 'center' },
+  timeLabel: { fontSize: rf(10), fontWeight: '700', color: '#94A3B8', marginBottom: verticalScale(4) },
+  timeValue: { fontSize: rf(16), fontWeight: '700', color: '#0F172A' },
+  timeDivider: { width: 1, height: '60%', backgroundColor: '#E2E8F0' },
+  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: verticalScale(16), borderTopWidth: 1, borderTopColor: '#F8FAFC', gap: scale(20) },
+  pageBtn: { width: scale(36), height: scale(36), borderRadius: scale(18), backgroundColor: '#FDF4FD', justifyContent: 'center', alignItems: 'center' },
+  pageInfo: { fontSize: rf(13), fontWeight: '600', color: '#64748B' },
+  emptyState: { padding: verticalScale(40), alignItems: 'center' },
+  emptyText: { color: '#94A3B8', fontSize: rf(14), fontStyle: 'italic' },
 });

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { router } from 'expo-router';
 import { API_BASE_URL, API_TIMEOUT } from '../constants/api';
 import * as storage from '../utils/storage';
 
@@ -29,6 +30,7 @@ api.interceptors.response.use(
       // Handle unauthorized (e.g., token expired)
       await storage.removeItem('userToken');
       await storage.removeItem('userData');
+      router.replace('/login');
     }
     return Promise.reject(error);
   }

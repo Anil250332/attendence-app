@@ -20,10 +20,10 @@ router.get(
   [
     query('date').optional().isISO8601(),
     query('employeeId').optional().isInt({ min: 1 }),
-    query('limit').optional().isInt({ min: 1, max: 100 }),
+    query('limit').optional().isInt({ min: 1, max: 10000 }),
     query('page').optional().isInt({ min: 1 }),
     query('search').optional().isString(),
-    query('status').optional().isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday']),
+    query('status').optional().isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday', 'UnapprovedLeave']),
     query('isExport').optional().isBoolean()
   ],
   validate,
@@ -53,7 +53,7 @@ router.post(
     body('date').isISO8601(),
     body('checkIn').optional({ nullable: true }).matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
     body('checkOut').optional({ nullable: true }).matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
-    body('status').isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday']),
+    body('status').isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday', 'UnapprovedLeave']),
     body('manualEntryReason').isString().notEmpty()
   ],
   validate,
@@ -67,7 +67,7 @@ router.post(
   [
     body('employeeIds').isArray({ min: 1 }),
     body('date').isISO8601(),
-    body('status').isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday']),
+    body('status').isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday', 'UnapprovedLeave']),
     body('manualEntryReason').isString().notEmpty()
   ],
   validate,
@@ -98,7 +98,7 @@ router.patch(
     param('id').isInt({ min: 1 }),
     body('checkIn').optional({ nullable: true }).matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
     body('checkOut').optional({ nullable: true }).matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/),
-    body('status').optional().isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday']),
+    body('status').optional().isIn(['Present', 'Absent', 'Late', 'WFH', 'HalfDay', 'Leave', 'Holiday', 'UnapprovedLeave']),
     body('manualEntryReason').optional().isString()
   ],
   validate,

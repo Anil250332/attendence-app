@@ -185,7 +185,7 @@ async function findManagerTodayTeam(managerId, date) {
      LEFT JOIN daily_report_overrides dro
        ON dro.employee_id = e.id
       AND dro.report_date = :date
-      AND dro.enabled_until >= NOW()
+      AND dro.enabled_until >= CONVERT_TZ(NOW(), @@session.time_zone, '+05:30')
      WHERE e.manager_id = :managerId
        AND e.status = 'Active'
      ORDER BY CASE WHEN dr.id IS NULL THEN 0 ELSE 1 END,
@@ -202,7 +202,7 @@ async function getActiveOverride(employeeId, date) {
      FROM daily_report_overrides
      WHERE employee_id = :employeeId
        AND report_date = :date
-       AND enabled_until >= NOW()
+       AND enabled_until >= CONVERT_TZ(NOW(), @@session.time_zone, '+05:30')
      LIMIT 1`,
     { employeeId, date }
   );

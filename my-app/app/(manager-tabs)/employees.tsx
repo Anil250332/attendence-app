@@ -181,7 +181,7 @@ export default function EmployeesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F8F4FF' ,marginTop:wp(8)},
+  safeArea: { flex: 1, backgroundColor: '#F8F4FF' },
   stickyHeader: { padding: moderateScale(24), backgroundColor: '#F8F4FF', zIndex: 10 },
   title: { fontSize: rf(24), fontWeight: '700', color: '#0F172A', marginBottom: verticalScale(4) },
   subtitle: { fontSize: rf(14), color: '#64748B', marginBottom: verticalScale(20) },

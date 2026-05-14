@@ -248,7 +248,7 @@ export default function LeaveStatusScreen() {
             )}
           </>
         )}
-        <View style={{ height: verticalScale(40) }} />
+        <View style={{ height: verticalScale(100) }} />
       </ScrollView>
     </SafeAreaView>
   );

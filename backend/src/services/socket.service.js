@@ -102,6 +102,8 @@ const emitRefresh = (target, type = 'all') => {
 const notifyUser = async (userId, event, data) => {
   if (io) {
     const room = `user_${userId}`;
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    console.log(`[Socket] notifyUser -> room: ${room}, sockets in room: ${roomSockets ? roomSockets.size : 0}`);
     io.to(room).emit(event, data);
     // Also trigger a refresh when a notification is sent
     emitRefresh(userId);
@@ -111,6 +113,8 @@ const notifyUser = async (userId, event, data) => {
 const notifyAdmins = async (event, data) => {
   if (io) {
     const room = 'admin_room';
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    console.log(`[Socket] notifyAdmins -> room: ${room}, sockets in room: ${roomSockets ? roomSockets.size : 0}`);
     io.to(room).emit(event, data);
   }
 };
@@ -118,6 +122,8 @@ const notifyAdmins = async (event, data) => {
 const notifyManagers = async (event, data) => {
   if (io) {
     const room = 'manager_room';
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    console.log(`[Socket] notifyManagers -> room: ${room}, sockets in room: ${roomSockets ? roomSockets.size : 0}`);
     io.to(room).emit(event, data);
   }
 };
@@ -125,6 +131,8 @@ const notifyManagers = async (event, data) => {
 const notifySpecificManager = async (managerId, event, data) => {
   if (io) {
     const room = `manager_${managerId}`;
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    console.log(`[Socket] notifySpecificManager -> room: ${room}, sockets in room: ${roomSockets ? roomSockets.size : 0}`);
     io.to(room).emit(event, data);
   }
 };

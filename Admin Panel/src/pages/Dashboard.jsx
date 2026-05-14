@@ -33,7 +33,7 @@ export default function Dashboard() {
   const refreshData = (params = {}) => {
     const today = new Date().toISOString().split('T')[0];
     dispatch(fetchAttendance({ date: today }));
-    dispatch(fetchEmployees());
+    dispatch(fetchEmployees({ limit: 1000 }));
     // By default, fetch summary with default params (30 days)
     dispatch(fetchReportSummary(params));
   };
@@ -86,8 +86,6 @@ export default function Dashboard() {
       title: "Total Employees",
       value: employees.length.toString(),
       subtitle: "Active personnel",
-      trend: <ArrowUpRight size={16} />,
-      trendValue: "Total",
       trendUp: true,
       iconBgColor: "bg-violet-50",
       iconColor: "text-violet-600",
@@ -96,10 +94,8 @@ export default function Dashboard() {
     {
       id: 2,
       title: "Present Today",
-      value: ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0)).toString(),
+      value: ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0) + (attendanceStats?.Late || 0) + (attendanceStats?.HalfDay || 0)).toString(),
       subtitle: "attendance count",
-      trend: <Activity size={16} />,
-      trendValue: attendanceStats?.Present > 0 ? "Live" : "N/A",
       trendUp: true,
       iconBgColor: "bg-emerald-50",
       iconColor: "text-emerald-600",
@@ -108,10 +104,8 @@ export default function Dashboard() {
     {
       id: 3,
       title: "Absent Today",
-      value: (attendanceStats?.Absent || 0).toString(),
+      value: (employees.length - ((attendanceStats?.Present || 0) + (attendanceStats?.WFH || 0) + (attendanceStats?.Late || 0) + (attendanceStats?.HalfDay || 0) + (attendanceStats?.Leave || 0))).toString(),
       subtitle: "not checked in",
-      trend: <ArrowUpRight size={16} />,
-      trendValue: "Today",
       trendUp: false,
       iconBgColor: "bg-rose-50",
       iconColor: "text-rose-600",
@@ -122,8 +116,6 @@ export default function Dashboard() {
       title: "Work From Home",
       value: (attendanceStats?.WFH || 0).toString(),
       subtitle: "remote work",
-      trend: <Activity size={16} />,
-      trendValue: "Remote",
       trendUp: true,
       iconBgColor: "bg-fuchsia-50",
       iconColor: "text-fuchsia-600",

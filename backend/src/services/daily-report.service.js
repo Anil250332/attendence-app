@@ -4,6 +4,7 @@ const timezone = require('dayjs/plugin/timezone');
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+dayjs.tz.setDefault('Asia/Kolkata');
 
 const { transaction, query } = require('../config/db');
 const { writeAudit } = require('./audit.service');
@@ -11,7 +12,7 @@ const dailyReportRepository = require('../repositories/daily-report.repository')
 const { sendNotification, NotificationTypes } = require('./notification.service');
 
 const TIMEZONE = 'Asia/Kolkata';
-const DEFAULT_CUTOFF = '20:00';
+const DEFAULT_CUTOFF = '15:55';
 const DEFAULT_WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -282,10 +283,14 @@ async function getManagerReport(managerId, reportId) {
       await connection.execute(
         `UPDATE daily_reports
          SET status = 'Seen',
-             seen_at = NOW(),
+             seen_at = :now,
              seen_by_manager_id = :managerId
          WHERE id = :reportId`,
-        { reportId, managerId }
+        { 
+          reportId, 
+          managerId, 
+          now: nowInOfficeTimezone().format('YYYY-MM-DD HH:mm:ss') 
+        }
       );
 
       await writeAudit(connection, {
@@ -303,8 +308,13 @@ async function getManagerReport(managerId, reportId) {
 }
 
 async function enableTodayReport(managerId, payload) {
+  console.log(`[DailyReport] enableTodayReport called. managerId=${managerId}, payload=`, payload);
+  
   const employee = await assertEmployeeExists(payload.employeeId);
+  console.log(`[DailyReport] Employee found: id=${employee.id}, managerId=${employee.managerId}`);
+  
   if (Number(employee.managerId) !== Number(managerId)) {
+    console.log(`[DailyReport] Manager mismatch: employee.managerId=${employee.managerId}, managerId=${managerId}`);
     const error = new Error('You can enable reports only for employees assigned to you.');
     error.status = 403;
     throw error;
@@ -313,7 +323,10 @@ async function enableTodayReport(managerId, payload) {
   const date = payload.reportDate || nowInOfficeTimezone().format('YYYY-MM-DD');
   const enabledUntil = payload.enabledUntil || `${date} 23:59:59`;
 
+  console.log(`[DailyReport] Enabling report for date=${date}, enabledUntil=${enabledUntil}`);
+
   return transaction(async (connection) => {
+    // Insert or update the override entry
     await connection.execute(
       `INSERT INTO daily_report_overrides
        (employee_id, manager_id, report_date, enabled_until, reason)
@@ -331,6 +344,8 @@ async function enableTodayReport(managerId, payload) {
       }
     );
 
+    console.log(`[DailyReport] Override inserted/updated successfully.`);
+
     const [rows] = await connection.execute(
       `SELECT id, employee_id AS employeeId, manager_id AS managerId,
               report_date AS reportDate, enabled_until AS enabledUntil, reason
@@ -339,17 +354,22 @@ async function enableTodayReport(managerId, payload) {
        LIMIT 1`,
       { employeeId: payload.employeeId, date }
     );
+    
+    const overrideRecord = rows[0] || null;
+    console.log(`[DailyReport] Override record fetched:`, overrideRecord);
 
-    await writeAudit(connection, {
-      module: 'daily_report',
-      entityId: rows[0].id,
-      action: 'enable_submission',
-      employeeId: managerId,
-      oldValue: null,
-      newValue: rows[0]
-    });
+    if (overrideRecord) {
+      await writeAudit(connection, {
+        module: 'daily_report',
+        entityId: overrideRecord.id,
+        action: 'enable_submission',
+        employeeId: managerId,
+        oldValue: null,
+        newValue: overrideRecord
+      });
+    }
 
-    return rows[0];
+    return overrideRecord;
   });
 }
 

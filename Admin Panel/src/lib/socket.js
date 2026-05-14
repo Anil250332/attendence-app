@@ -62,7 +62,11 @@ class SocketService {
 
   offDataRefresh(callback) {
     if (this.socket) {
-      this.socket.off('REFRESH_DATA', callback);
+      if (callback) {
+        this.socket.off('REFRESH_DATA', callback);
+      } else {
+        this.socket.off('REFRESH_DATA');
+      }
     }
   }
 }

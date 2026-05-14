@@ -257,7 +257,42 @@ async function listAttendance(filters) {
 
   const [countResult] = await query(`SELECT COUNT(*) as total FROM attendance a JOIN employees e ON e.id = a.employee_id ${whereClause}`, params);
 
-  return { data: logs, pagination: { total: countResult.total, page, limit, totalPages: Math.ceil(countResult.total / limit) } };
+  // Get status breakdown for the same filters
+  const statsRows = await query(
+    `SELECT a.status, COUNT(*) as count 
+     FROM attendance a 
+     JOIN employees e ON e.id = a.employee_id 
+     ${whereClause} 
+     GROUP BY a.status`,
+    params
+  );
+
+  const stats = {
+    Present: 0,
+    Absent: 0,
+    Late: 0,
+    WFH: 0,
+    HalfDay: 0,
+    Leave: 0,
+    UnapprovedLeave: 0
+  };
+
+  statsRows.forEach(row => {
+    if (stats.hasOwnProperty(row.status)) {
+      stats[row.status] = row.count;
+    }
+  });
+
+  return { 
+    data: logs, 
+    pagination: { 
+      total: countResult.total, 
+      page, 
+      limit, 
+      totalPages: Math.ceil(countResult.total / limit) 
+    },
+    stats
+  };
 }
 
 async function manualEntry(payload, adminId) {
@@ -363,6 +398,20 @@ async function updateAttendance(id, payload, adminId) {
   });
 }
 
+async function trendStats(days = 7) {
+  const stats = await query(
+    `SELECT date, 
+            COUNT(CASE WHEN status IN ('Present', 'Late', 'WFH', 'HalfDay') THEN 1 END) as present,
+            COUNT(CASE WHEN status = 'Absent' THEN 1 END) as absent
+     FROM attendance
+     WHERE date >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
+     GROUP BY date
+     ORDER BY date ASC`,
+    { days }
+  );
+  return stats;
+}
+
 module.exports = {
   listAttendance,
   recordCheckIn,
@@ -371,5 +420,6 @@ module.exports = {
   statusWithLateRule,
   manualEntry,
   manualBulkEntry,
-  updateAttendance
+  updateAttendance,
+  trendStats
 };

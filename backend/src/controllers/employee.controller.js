@@ -18,7 +18,7 @@ async function create(req, res, next) {
     console.log('Create Employee Request Body:', req.body);
     const { 
       name, emp_id, email, password, department, role, 
-      joining_date, phone, dob, base_salary, status, manager_id, subordinate_ids 
+      joining_date, phone, dob, base_salary, status, manager_id, subordinate_ids, isPaidLeaveEligible 
     } = req.body;
 
     // 1. Basic Validation
@@ -43,7 +43,8 @@ async function create(req, res, next) {
       baseSalary: base_salary,
       managerId: manager_id || null,
       subordinateIds: subordinate_ids,
-      status
+      status,
+      isPaidLeaveEligible
     };
 
     const employee = await employeeService.createEmployee(payload, req.user.id);
@@ -61,7 +62,7 @@ async function update(req, res, next) {
   try {
     const { 
       name, emp_id, email, department, role, 
-      joining_date, phone, dob, base_salary, status, manager_id, subordinate_ids 
+      joining_date, phone, dob, base_salary, status, manager_id, subordinate_ids, isPaidLeaveEligible
     } = req.body;
 
     const payload = {
@@ -76,7 +77,8 @@ async function update(req, res, next) {
       baseSalary: base_salary,
       managerId: manager_id || null,
       subordinateIds: subordinate_ids,
-      status
+      status,
+      isPaidLeaveEligible
     };
 
     const employee = await employeeService.updateEmployee(req.params.id, payload, req.user.id);

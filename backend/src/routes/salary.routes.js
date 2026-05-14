@@ -46,8 +46,10 @@ router.get(
 router.patch(
   '/update-status',
   [
-    body('salaryId').isInt({ min: 1 }),
-    body('status').isIn(['Processed', 'Paid'])
+    body('salaryId').notEmpty(),
+    body('status').isIn(['Processed', 'Paid', 'Pending']),
+    body('adjustmentReview').optional().isString(),
+    body('adjustmentAmount').optional().isNumeric()
   ],
   validate,
   salaryController.updateStatus

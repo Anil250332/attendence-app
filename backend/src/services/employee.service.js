@@ -64,16 +64,25 @@ async function listEmployees(filters, currentUser) {
     { ...params, limit, offset }
   );
 
-  // Add Paid Leave Balance (Optimized)
-  const { getYearlyLeaveBalance } = require('./salary.service');
+  // Add Paid Leave Balance - Simple: 1 paid leave per month for eligible employees
+  const { query: dbQuery } = require('../config/db');
+  const { monthBounds } = require('../utils/dates');
   const now = dayjs();
   const year = now.year();
   const month = now.month() + 1;
+  const { startDate, endDate } = monthBounds(year, month);
 
-  // Run in parallel for better speed if the list is small
   await Promise.all(data.map(async (emp) => {
-    const leaveInfo = await getYearlyLeaveBalance(emp.id, year, month, !!emp.isPaidLeaveEligible);
-    emp.paidLeaveBalance = leaveInfo.remainingBalance;
+    if (!emp.isPaidLeaveEligible) {
+      emp.paidLeaveBalance = 0;
+      return;
+    }
+    const leaveRows = await dbQuery(
+      `SELECT COUNT(*) as leaveCount FROM attendance WHERE employee_id = :empId AND status = 'Leave' AND date BETWEEN :startDate AND :endDate`,
+      { empId: emp.id, startDate, endDate }
+    );
+    const leavesTaken = Number(leaveRows[0]?.leaveCount || 0);
+    emp.paidLeaveBalance = leavesTaken >= 1 ? 0 : 1;
   }));
 
   return { data, total, page, limit };
@@ -89,10 +98,20 @@ async function getEmployeeById(id) {
   );
   
   if (rows[0]) {
-    const { getYearlyLeaveBalance } = require('./salary.service');
+    const { query: dbQuery } = require('../config/db');
+    const { monthBounds } = require('../utils/dates');
     const now = dayjs();
-    const leaveInfo = await getYearlyLeaveBalance(rows[0].id, now.year(), now.month() + 1, !!rows[0].isPaidLeaveEligible);
-    rows[0].paidLeaveBalance = leaveInfo.remainingBalance;
+    const { startDate, endDate } = monthBounds(now.year(), now.month() + 1);
+    if (!rows[0].isPaidLeaveEligible) {
+      rows[0].paidLeaveBalance = 0;
+    } else {
+      const leaveRows = await dbQuery(
+        `SELECT COUNT(*) as leaveCount FROM attendance WHERE employee_id = :empId AND status = 'Leave' AND date BETWEEN :startDate AND :endDate`,
+        { empId: rows[0].id, startDate, endDate }
+      );
+      const leavesTaken = Number(leaveRows[0]?.leaveCount || 0);
+      rows[0].paidLeaveBalance = leavesTaken >= 1 ? 0 : 1;
+    }
   }
 
   return rows[0] || null;

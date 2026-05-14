@@ -25,7 +25,7 @@ async function getDashboardSummary(managerId, params = {}) {
     auditSummary
   ] = await Promise.all([
     reportRepository.getAttendanceStats(queryParams),
-    reportRepository.getLeaveDistribution(),
+    reportRepository.getLeaveDistribution(queryParams),
     reportRepository.getSalaryStats(),
     reportRepository.getGlobalStats(managerId, currentDate),
     reportRepository.getTopLateComers(queryParams),

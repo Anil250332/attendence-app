@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -14,19 +14,25 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
 import { fetchLeaves, updateLeaveStatus } from '../../store/slices/leaveSlice';
+import { useSocket } from '../../hooks/useSocket';
+import { apiService } from '../../services/apiService';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
 export default function LeavesApprovalScreen() {
   const dispatch = useAppDispatch();
+  const { lastNotification } = useSocket();
   const { leaves, total, isLoading } = useAppSelector((state) => state.leave);
+  const { user } = useAppSelector((state) => state.auth);
   const [activeTab, setActiveTab] = useState<'All' | 'Pending' | 'Approved' | 'Rejected'>('All');
   const [page, setPage] = useState(1);
-  const [allLeavesForStats, setAllLeavesForStats] = useState<any[]>([]);
+  const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0 });
+  const [refreshing, setRefreshing] = useState(false);
   const LIMIT = 10;
 
   // Reject Modal State
@@ -34,37 +40,62 @@ export default function LeavesApprovalScreen() {
   const [rejectReason, setRejectReason] = useState('');
   const [selectedRequest, setSelectedRequest] = useState<{id: string, name: string} | null>(null);
 
-  const fetchStats = () => {
-    dispatch(fetchLeaves({ managerStatus: 'All', limit: 1000 })).then(res => {
-      if (res.payload && res.payload.data) {
-        setAllLeavesForStats(res.payload.data);
-      }
-    });
-  };
-
-  // Fetch stats once
-  useEffect(() => {
-    fetchStats();
-  }, [dispatch]);
-
-  useEffect(() => {
-    dispatch(fetchLeaves({ 
-      managerStatus: activeTab === 'All' ? undefined : activeTab,
-      page: page,
-      limit: LIMIT
-    }));
-  }, [dispatch, activeTab, page]);
-
-  const stats = {
-    total: allLeavesForStats.length,
-    approved: allLeavesForStats.filter(r => r.managerStatus === 'Approved').length,
-    rejected: allLeavesForStats.filter(r => r.managerStatus === 'Rejected').length,
-  };
-
-  const totalPages = Math.ceil(total / LIMIT);
-
+  // Approve Modal State
   const [approveModalVisible, setApproveModalVisible] = useState(false);
   const [approveNote, setApproveNote] = useState('');
+
+  // Fetch stats via direct API call (does NOT overwrite Redux state)
+  const loadStats = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const res = await apiService.getLeaves({ managerId: user.id, limit: 1000 });
+      if (res && res.data) {
+        const allData = res.data;
+        setStats({
+          total: allData.length,
+          pending: allData.filter((r: any) => r.managerStatus === 'Pending').length,
+          approved: allData.filter((r: any) => r.managerStatus === 'Approved').length,
+        });
+      }
+    } catch (err) {
+      console.error('[Leaves] Failed to load stats:', err);
+    }
+  }, [user?.id]);
+
+  // Load paginated + filtered leaves into Redux
+  const loadLeaves = useCallback(() => {
+    if (!user?.id) return;
+    dispatch(fetchLeaves({ 
+      managerId: user.id,
+      managerStatus: activeTab === 'All' ? undefined : activeTab,
+      page,
+      limit: LIMIT,
+    }));
+  }, [dispatch, user?.id, activeTab, page]);
+
+  // Initial load
+  useEffect(() => {
+    loadStats();
+    loadLeaves();
+  }, [loadStats, loadLeaves]);
+
+  // Refresh on notification
+  useEffect(() => {
+    if (lastNotification) {
+      loadStats();
+      loadLeaves();
+    }
+  }, [lastNotification]);
+
+  // Pull-to-refresh
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadStats();
+    loadLeaves();
+    setRefreshing(false);
+  }, [loadStats, loadLeaves]);
+
+  const totalPages = Math.ceil(total / LIMIT);
 
   const handleApprove = (id: string, name: string) => {
     setSelectedRequest({ id, name });
@@ -72,17 +103,20 @@ export default function LeavesApprovalScreen() {
     setApproveModalVisible(true);
   };
 
-  const confirmApprove = () => {
-    if (!selectedRequest) return;
-    dispatch(updateLeaveStatus({ 
+  const confirmApprove = async () => {
+    if (!selectedRequest || !user?.id) return;
+    setApproveModalVisible(false);
+    
+    await dispatch(updateLeaveStatus({ 
       id: selectedRequest.id, 
       managerStatus: 'Approved', 
       reason: approveNote 
-    })).then(() => {
-      fetchStats();
-    });
-    setApproveModalVisible(false);
+    }));
+    
     setSelectedRequest(null);
+    // Re-fetch both stats and leaves
+    loadStats();
+    loadLeaves();
   };
 
   const openRejectModal = (id: string, name: string) => {
@@ -91,17 +125,20 @@ export default function LeavesApprovalScreen() {
     setRejectModalVisible(true);
   };
 
-  const confirmReject = () => {
-    if (!selectedRequest) return;
-    dispatch(updateLeaveStatus({ 
+  const confirmReject = async () => {
+    if (!selectedRequest || !user?.id) return;
+    setRejectModalVisible(false);
+    
+    await dispatch(updateLeaveStatus({ 
       id: selectedRequest.id, 
       managerStatus: 'Rejected', 
       reason: rejectReason 
-    })).then(() => {
-      fetchStats();
-    });
-    setRejectModalVisible(false);
+    }));
+    
     setSelectedRequest(null);
+    // Re-fetch both stats and leaves
+    loadStats();
+    loadLeaves();
   };
 
   const formatDate = (dateStr: string) => {
@@ -134,12 +171,12 @@ export default function LeavesApprovalScreen() {
             <Text style={styles.statLabel}>Total</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#16A34A' }]}>{stats.approved}</Text>
-            <Text style={styles.statLabel}>Approved</Text>
+            <Text style={[styles.statNumber, { color: '#F59E0B' }]}>{stats.pending}</Text>
+            <Text style={styles.statLabel}>Pending</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#DC2626' }]}>{stats.rejected}</Text>
-            <Text style={styles.statLabel}>Rejected</Text>
+            <Text style={[styles.statNumber, { color: '#10B981' }]}>{stats.approved}</Text>
+            <Text style={styles.statLabel}>Approved</Text>
           </View>
         </View>
 
@@ -159,7 +196,13 @@ export default function LeavesApprovalScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent} 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#61005A']} />
+        }
+      >
         {isLoading && leaves.length === 0 ? (
           <ActivityIndicator style={{ marginTop: 50 }} color="#61005A" />
         ) : leaves.length === 0 ? (
@@ -314,18 +357,40 @@ export default function LeavesApprovalScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F8F4FF',marginTop:wp(8)},
+  safeArea: { flex: 1, backgroundColor: '#F8F4FF' },
   stickyHeader: { padding: 24, backgroundColor: '#F8F4FF', zIndex: 10 },
   title: { fontSize: 24, fontWeight: '700', color: '#0F172A', marginBottom: 4 },
   subtitle: { fontSize: 14, color: '#64748B', marginBottom: 20 },
-  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
-  statCard: { flex: 1, backgroundColor: '#FFF', borderRadius: 16, padding: 16, alignItems: 'center', elevation: 2 },
-  statNumber: { fontSize: 20, fontWeight: '700' },
-  statLabel: { fontSize: 12, color: '#64748B' },
-  tabContainer: { flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 12, padding: 4, elevation: 1 },
-  tabButton: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
+  statsRow: { flexDirection: 'row', gap: 12, marginBottom: verticalScale(24) },
+  statCard: { 
+    flex: 1, 
+    backgroundColor: '#FFF', 
+    borderRadius: scale(24), 
+    paddingVertical: verticalScale(20), 
+    paddingHorizontal: scale(10),
+    alignItems: 'center', 
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+  },
+  statNumber: { fontSize: rf(24), fontWeight: '800', marginBottom: 4 },
+  statLabel: { fontSize: rf(12), color: '#64748B', fontWeight: '500' },
+  tabContainer: { 
+    flexDirection: 'row', 
+    backgroundColor: '#FFF', 
+    borderRadius: scale(30), 
+    padding: 6, 
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+  },
+  tabButton: { flex: 1, paddingVertical: verticalScale(12), alignItems: 'center', borderRadius: scale(25) },
   tabButtonActive: { backgroundColor: '#61005A' },
-  tabText: { fontSize: 13, color: '#64748B' },
+  tabText: { fontSize: rf(14), color: '#64748B', fontWeight: '600' },
   tabTextActive: { color: '#FFF' },
   scrollContent: { padding: 24 },
   requestCard: { backgroundColor: '#FFF', borderRadius: 20, padding: 20, marginBottom: 16, elevation: 2 },

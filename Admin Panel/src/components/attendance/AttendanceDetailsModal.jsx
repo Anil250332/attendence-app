@@ -74,6 +74,7 @@ export default function AttendanceDetailsModal({ attendance, onClose, onEditClic
                   "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border",
                   attendance.status === 'Present' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                   attendance.status === 'Late' ? "bg-amber-50 text-amber-700 border-amber-200" :
+                  attendance.status === 'UnapprovedLeave' ? "bg-red-50 text-red-700 border-red-200" :
                   "bg-rose-50 text-rose-700 border-rose-200"
                 )}>
                   {attendance.status}

@@ -30,12 +30,27 @@ async function getAttendanceStats(params) {
   );
 }
 
-async function getLeaveDistribution() {
+async function getLeaveDistribution(params) {
+  const { days, startDate, endDate } = params;
+  
+  if (startDate && endDate) {
+    return query(
+      `SELECT type, COUNT(*) as count
+       FROM leave_requests
+       WHERE admin_status = 'Approved' 
+       AND start_date BETWEEN :startDate AND :endDate
+       GROUP BY type`,
+      { startDate, endDate }
+    );
+  }
+
   return query(
     `SELECT type, COUNT(*) as count
      FROM leave_requests
      WHERE admin_status = 'Approved'
-     GROUP BY type`
+     AND start_date >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
+     GROUP BY type`,
+    { days: days || 30 }
   );
 }
 
@@ -120,10 +135,16 @@ async function getGlobalStats(managerId, date) {
     { managerId, date }
   );
 
+  // 4. Total active employees
+  const activeEmployees = await query(
+    `SELECT COUNT(*) as count FROM employees WHERE status = 'Active'`
+  );
+
   return {
     today: todayStats[0] || { present: 0, absent: 0 },
     pendingLeaves: pendingLeaves[0]?.count || 0,
-    personalProgress: Math.round(personalProgress[0]?.percentage || 0)
+    personalProgress: Math.round(personalProgress[0]?.percentage || 0),
+    activeEmployees: activeEmployees[0]?.count || 0
   };
 }
 

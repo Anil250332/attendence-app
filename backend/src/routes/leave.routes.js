@@ -17,7 +17,7 @@ router.get(
     query('type').optional().isIn(['Sick', 'Annual', 'Casual']),
     query('search').optional().isString(),
     query('page').optional().isInt({ min: 1 }),
-    query('limit').optional().isInt({ min: 1, max: 1000 }),
+    query('limit').optional().isInt({ min: 1, max: 10000 }),
     query('personal').optional().isBoolean(),
     query('needsAdminApproval').optional().isBoolean()
   ],
