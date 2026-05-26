@@ -1,5 +1,5 @@
 const { query, transaction } = require('../config/db');
-const { datesBetween, inclusiveDayCount } = require('../utils/dates');
+const { datesBetween, workingDatesBetween, inclusiveDayCount } = require('../utils/dates');
 const { writeAudit } = require('./audit.service');
 const { sendNotification, NotificationTypes } = require('./notification.service');
 
@@ -242,7 +242,7 @@ async function updateStatus(id, payload, reviewerId, reviewerRole, isEmployee = 
 
       if (shouldMarkAttendance) {
         const dayjs = require('dayjs');
-        const dates = datesBetween(
+        const dates = workingDatesBetween(
           dayjs(fullLeave.start_date).format('YYYY-MM-DD'),
           dayjs(fullLeave.end_date).format('YYYY-MM-DD')
         );

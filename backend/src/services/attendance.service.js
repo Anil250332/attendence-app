@@ -42,7 +42,7 @@ async function statusWithLateRule(status, checkIn, checkOut) {
 
   const { getSetting } = require('./settings.service');
   const officeTimings = await getSetting('office_timings').catch(() => null);
-  
+
   const startTimeStr = officeTimings?.open || '09:00';
   const endTimeStr = officeTimings?.close || '18:00';
   const thresholdMins = parseInt(officeTimings?.late_threshold) || 15;
@@ -54,7 +54,7 @@ async function statusWithLateRule(status, checkIn, checkOut) {
   const thresholdTime = officeStart.add(thresholdMins, 'minute');
 
   const cin = dayjs.tz(`${todayDate} ${checkIn}`);
-  
+
   // If only check-in exists
   if (checkIn && !checkOut) {
     if (cin.isAfter(thresholdTime)) return 'Late';
@@ -135,7 +135,7 @@ async function recordCheckIn(employeeId, payload) {
       error.status = 403;
       throw error;
     }
-    
+
     if (existing[0].check_in) {
       const error = new Error('You have already checked in for today.');
       error.status = 400;
@@ -283,13 +283,13 @@ async function listAttendance(filters) {
     }
   });
 
-  return { 
-    data: logs, 
-    pagination: { 
-      total: countResult.total, 
-      page, 
-      limit, 
-      totalPages: Math.ceil(countResult.total / limit) 
+  return {
+    data: logs,
+    pagination: {
+      total: countResult.total,
+      page,
+      limit,
+      totalPages: Math.ceil(countResult.total / limit)
     },
     stats
   };
@@ -297,7 +297,7 @@ async function listAttendance(filters) {
 
 async function manualEntry(payload, adminId) {
   const { employeeId, date, checkIn, checkOut, status, manualEntryReason } = payload;
-  
+
   // Admin entry: We don't block for Leave/Holiday here as Admin has authority to override
   const existing = await query(
     `SELECT id FROM attendance WHERE employee_id = :employeeId AND date = :date LIMIT 1`,

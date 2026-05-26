@@ -49,21 +49,28 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (error) {
-      setAlertConfig({
-        visible: true,
-        type: 'error',
-        title: 'Login Failed',
-        message: sanitizeErrorMessage(error),
-      });
-      // Clear redux error after showing modal
+      const message = sanitizeErrorMessage(error);
+      if (Platform.OS === 'android') {
+        import('react-native').then(({ ToastAndroid }) => {
+          ToastAndroid.show(message, ToastAndroid.LONG);
+        });
+      } else {
+        setAlertConfig({
+          visible: true,
+          type: 'error',
+          title: 'Login Failed',
+          message: message,
+        });
+      }
+      // Clear redux error after showing
       dispatch(clearError());
     }
   }, [error]);
 
   const sanitizeErrorMessage = (err: string) => {
-    if (err.includes('Invalid credentials')) return 'The email or password you entered is incorrect. Please try again.';
+    if (err.includes('Invalid credentials') || err.includes('Login failed') || err.includes('401')) return 'Invalid email or password';
     if (err.includes('Network Error')) return 'Unable to reach the server. Please check your internet connection.';
-    return 'Something went wrong while signing in. Please try again later.';
+    return 'Invalid email or password';
   };
 
   const handleLogin = () => {

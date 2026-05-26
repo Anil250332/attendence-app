@@ -98,7 +98,7 @@ export default function SalaryBreakdownModal({ employee, onClose }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl border border-gray-100 bg-white">
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Base Salary</p>
-              <p className="text-lg font-bold text-gray-900">₹{baseSalary.toLocaleString('en-IN')}</p>
+              <p className="text-lg font-bold text-gray-900">₹{Math.round(baseSalary).toLocaleString('en-IN')}</p>
             </div>
             <div className="p-4 rounded-2xl border border-gray-100 bg-white">
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Per Day (Fixed 30)</p>
@@ -179,9 +179,9 @@ export default function SalaryBreakdownModal({ employee, onClose }) {
               <div className="p-5 bg-slate-900 rounded-2xl text-white flex justify-between items-center shadow-lg">
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">Calculated Total</p>
-                  <p className="text-xs text-slate-400">After ₹{totalDeduction.toLocaleString()} deductions</p>
+                  <p className="text-xs text-slate-400">After ₹{Math.round(totalDeduction).toLocaleString()} deductions</p>
                 </div>
-                <p className="text-2xl font-bold tracking-tight">₹{Number(employee.finalSalary).toLocaleString('en-IN')}</p>
+                <p className="text-2xl font-bold tracking-tight">₹{Math.round(Number(employee.finalSalary)).toLocaleString('en-IN')}</p>
               </div>
 
               {/* Manual Adjustment Section */}
@@ -222,7 +222,7 @@ export default function SalaryBreakdownModal({ employee, onClose }) {
                   <div className="flex justify-between items-center mb-2">
                     <span className="font-bold uppercase text-[10px] text-blue-500 block">Adjustment Details</span>
                     { (adjustmentAmount || employee.adjustmentAmount) && (
-                      <span className="font-bold text-blue-700">Pay Amount: ₹{Number(adjustmentAmount || employee.adjustmentAmount).toLocaleString()}</span>
+                      <span className="font-bold text-blue-700">Pay Amount: ₹{Math.round(Number(adjustmentAmount || employee.adjustmentAmount)).toLocaleString()}</span>
                     )}
                   </div>
                   {(adjustmentReview || employee.adjustmentReview) && (

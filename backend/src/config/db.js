@@ -7,7 +7,7 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   namedPlaceholders: true,
-  dateStrings: true
+  dateStrings: ['DATE', 'TIME']
 });
 
 async function query(sql, params = {}) {

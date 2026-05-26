@@ -25,10 +25,25 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response && error.response.status === 401) {
-      await storage.removeItem('userToken');
-      await storage.removeItem('userData');
-      router.replace('/login');
+    const originalRequest = error.config;
+    if (error.response && error.response.status === 401 && originalRequest && !originalRequest.url.includes('/auth/login') && !originalRequest.url.includes('/auth/logout')) {
+      try {
+        // Use dynamic require to avoid circular dependency
+        const { store } = require('../store');
+        const { logout } = require('../store/slices/authSlice');
+        
+        // Dispatch logout to clear Redux state
+        await store.dispatch(logout());
+        
+        // Redirect to login
+        router.replace('/login');
+      } catch (e) {
+        console.error('[API] Error during 401 handling:', e);
+        // Fallback: just clear storage and redirect
+        await storage.removeItem('userToken');
+        await storage.removeItem('userData');
+        router.replace('/login');
+      }
     }
     return Promise.reject(error);
   }

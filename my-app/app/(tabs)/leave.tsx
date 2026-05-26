@@ -39,6 +39,7 @@ export default function LeaveScreen() {
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Minimum allowed date is 2 days from today
   const getMinDate = () => {
@@ -92,6 +93,7 @@ export default function LeaveScreen() {
     };
 
     try {
+      setIsSubmitting(true);
       const result = await applyLeave({
         type: selectedType,
         startDate: formatYMD(startDate),
@@ -113,6 +115,8 @@ export default function LeaveScreen() {
       }
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.message || 'An unexpected error occurred');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -274,12 +278,12 @@ export default function LeaveScreen() {
 
           {/* Submit Button */}
           <TouchableOpacity
-            style={[styles.submitButton, isLoading && { opacity: 0.8 }]}
+            style={[styles.submitButton, (isLoading || isSubmitting) && { opacity: 0.8 }]}
             activeOpacity={0.8}
             onPress={handleSubmit}
-            disabled={isLoading}
+            disabled={isLoading || isSubmitting}
           >
-            {isLoading ? (
+            {isLoading || isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <>

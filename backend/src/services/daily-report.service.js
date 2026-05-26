@@ -12,7 +12,7 @@ const dailyReportRepository = require('../repositories/daily-report.repository')
 const { sendNotification, NotificationTypes } = require('./notification.service');
 
 const TIMEZONE = 'Asia/Kolkata';
-const DEFAULT_CUTOFF = '15:55';
+const DEFAULT_CUTOFF = '20:00';
 const DEFAULT_WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -110,7 +110,7 @@ async function getTodayStatus(employeeId) {
 async function listMyReports(employeeId, filters) {
   const page = parseInt(filters.page) || 1;
   const limit = Math.min(parseInt(filters.limit) || 20, 100);
-  
+
   const result = await dailyReportRepository.findAll({
     ...filters,
     employeeId,
@@ -240,7 +240,7 @@ async function submitTodayReport(employeeId, payload) {
 async function listManagerReports(managerId, filters) {
   const page = parseInt(filters.page) || 1;
   const limit = Math.min(parseInt(filters.limit) || 20, 100);
-  
+
   const result = await dailyReportRepository.findManagerTeamReports(managerId, filters);
 
   return {
@@ -283,13 +283,12 @@ async function getManagerReport(managerId, reportId) {
       await connection.execute(
         `UPDATE daily_reports
          SET status = 'Seen',
-             seen_at = :now,
+             seen_at = CURRENT_TIMESTAMP,
              seen_by_manager_id = :managerId
          WHERE id = :reportId`,
-        { 
-          reportId, 
-          managerId, 
-          now: nowInOfficeTimezone().format('YYYY-MM-DD HH:mm:ss') 
+        {
+          reportId,
+          managerId
         }
       );
 
@@ -309,10 +308,10 @@ async function getManagerReport(managerId, reportId) {
 
 async function enableTodayReport(managerId, payload) {
   console.log(`[DailyReport] enableTodayReport called. managerId=${managerId}, payload=`, payload);
-  
+
   const employee = await assertEmployeeExists(payload.employeeId);
   console.log(`[DailyReport] Employee found: id=${employee.id}, managerId=${employee.managerId}`);
-  
+
   if (Number(employee.managerId) !== Number(managerId)) {
     console.log(`[DailyReport] Manager mismatch: employee.managerId=${employee.managerId}, managerId=${managerId}`);
     const error = new Error('You can enable reports only for employees assigned to you.');
@@ -354,7 +353,7 @@ async function enableTodayReport(managerId, payload) {
        LIMIT 1`,
       { employeeId: payload.employeeId, date }
     );
-    
+
     const overrideRecord = rows[0] || null;
     console.log(`[DailyReport] Override record fetched:`, overrideRecord);
 
@@ -376,7 +375,7 @@ async function enableTodayReport(managerId, payload) {
 async function listAdminReports(filters) {
   const page = parseInt(filters.page) || 1;
   const limit = Math.min(parseInt(filters.limit) || 20, 100);
-  
+
   const result = await dailyReportRepository.findAll({
     ...filters,
     page,

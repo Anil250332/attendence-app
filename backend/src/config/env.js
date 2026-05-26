@@ -12,7 +12,7 @@ const env = {
     database: process.env.DB_NAME || 'attendance_app'
   },
   jwtSecret: process.env.JWT_SECRET || 'development-only-secret',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '365d',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 10),
   officeStartTime: process.env.OFFICE_START_TIME || '09:30',
   smtp: {

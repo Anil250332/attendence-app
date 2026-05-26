@@ -21,20 +21,31 @@ export default function ManagerReportDetailsScreen() {
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleString([], { 
-      day: '2-digit', 
-      month: 'short', 
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    try {
+      return new Date(dateString).toLocaleString('en-IN', { 
+        day: '2-digit', 
+        month: 'short', 
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Kolkata'
+      });
+    } catch (e) {
+      return new Date(dateString).toLocaleString([], { 
+        day: '2-digit', 
+        month: 'short', 
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/(manager-tabs)/reports')}>
             <Feather name="arrow-left" size={rf(20)} color="#0F172A" />
           </TouchableOpacity>
           <View>
@@ -137,7 +148,7 @@ function StatusBadge({ status }: { status: string }) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F8F4FF' },
-  container: { paddingHorizontal: wp(5), paddingBottom: verticalScale(40) },
+  container: { paddingHorizontal: wp(5), paddingBottom: verticalScale(120) },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(14), marginTop: verticalScale(20), marginBottom: verticalScale(24) },
   backButton: { width: scale(44), height: scale(44), borderRadius: scale(12), backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 3 },
   title: { fontSize: rf(24), fontWeight: '900', color: '#0F172A', letterSpacing: -0.5 },

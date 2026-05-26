@@ -46,10 +46,8 @@ const sendNotification = async (targetType, targetId, type, message, data = {}) 
       break;
     case 'manager':
       console.log(`[Notification] Emitting to Manager (ID: ${targetId})`);
-      // Managers are also users, and notifyUser handles the user_{id} room
+
       notifyUser(targetId, 'notification', payload);
-      // Also try specific manager room as backup
-      notifySpecificManager(targetId, 'notification', payload);
       break;
     case 'user':
       console.log(`[Notification] Emitting to User (ID: ${targetId})`);

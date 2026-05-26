@@ -34,6 +34,14 @@ async function listEmployees(filters, currentUser) {
       clause: 'status = :status',
       params: { status: filters.status }
     },
+    role: filters.role && {
+      clause: 'role = :role',
+      params: { role: filters.role }
+    },
+    managerId: filters.manager_id && {
+      clause: 'manager_id = :managerId',
+      params: { managerId: filters.manager_id }
+    },
     search: filters.search && {
       clause: '(name LIKE :search OR emp_id LIKE :search OR department LIKE :search)',
       params: { search: `%${filters.search}%` }
@@ -96,7 +104,7 @@ async function getEmployeeById(id) {
      LIMIT 1`,
     { id }
   );
-  
+
   if (rows[0]) {
     const { query: dbQuery } = require('../config/db');
     const { monthBounds } = require('../utils/dates');
@@ -298,7 +306,7 @@ async function toggleEmployeeStatus(id, adminId) {
     }
 
     const newStatus = employee.status === 'Active' ? 'Inactive' : 'Active';
-    
+
     await connection.execute(
       `UPDATE employees SET status = :status WHERE id = :id`,
       { status: newStatus, id }

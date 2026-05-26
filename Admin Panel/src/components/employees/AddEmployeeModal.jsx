@@ -1,7 +1,7 @@
 import { X, Eye, EyeOff, Save, Shield, Info, Plus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { addEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
+import { addEmployee, updateEmployee, fetchAllManagers } from "../../redux/slices/employeeSlice";
 import { cn } from "../../lib/utils";
 
 export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
@@ -30,15 +30,18 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
   const [isManager, setIsManager] = useState(false);
   const [selectedSubordinates, setSelectedSubordinates] = useState([]);
 
-  const { list: employees } = useSelector((state) => state.employees);
+  const { list: employees, managers: allManagers } = useSelector((state) => state.employees);
 
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
-    setErrors({}); // Clear errors when modal opens or employee changes
+    if (!isOpen) return;
+    
+    dispatch(fetchAllManagers());
+    setErrors({});
     if (employeeToEdit) {
       // Find subordinates for this employee
-      const subs = employees
+      const subs = (employees || [])
         .filter(emp => emp.managerId === employeeToEdit.id)
         .map(emp => emp.id);
 
@@ -67,7 +70,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       setSelectedSubordinates([]);
 
       // Calculate Next ID based on current list
-      const lastId = employees.length > 0 ? Math.max(...employees.map(e => e.id)) : 0;
+      const lastId = (employees || []).length > 0 ? Math.max(...employees.map(e => e.id)) : 0;
       const nextId = lastId + 1;
 
       setFormData({
@@ -86,7 +89,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         isPaidLeaveEligible: false
       });
     }
-  }, [employeeToEdit, isOpen, employees]);
+  }, [employeeToEdit, isOpen]); // Removed 'employees' from dependencies to prevent form reset on list update
 
   const validateForm = () => {
     const newErrors = {};
@@ -160,20 +163,29 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
 
     if (!validateForm()) return;
 
+    // Logic for role based on isManager toggle
+    let finalRole = formData.role;
+    if (isManager) {
+      // If privileged, the role MUST be Manager for the system to recognize them
+      finalRole = "Manager";
+    } else {
+      if (finalRole === "Manager") finalRole = "Employee";
+    }
+
     // Clean payload for backend requirements
     const payload = {
       name: formData.name.trim(),
       emp_id: formData.emp_id.trim(),
       email: formData.email.trim(),
       department: formData.department,
-      role: isManager && formData.role === "Employee" ? "Manager" : formData.role,
+      role: finalRole,
       joining_date: formData.joining_date,
       phone: formData.phone || null,
       dob: formData.dob || null,
       base_salary: formData.base_salary ? parseFloat(formData.base_salary) : 0,
       manager_id: formData.manager_id ? parseInt(formData.manager_id) : null,
       isPaidLeaveEligible: formData.isPaidLeaveEligible,
-      subordinate_ids: isManager ? selectedSubordinates.map(id => parseInt(id)) : []
+      subordinateIds: isManager ? selectedSubordinates.map(id => parseInt(id)) : []
     };
 
     // Only include password for new employees
@@ -431,8 +443,8 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
                   className="w-full border border-gray-200 hover:border-violet-300 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white shadow-sm appearance-none cursor-pointer transition-all"
                 >
                   <option value="">Select Manager (Optional)</option>
-                  {employees
-                    .filter(e => e.role === 'Manager' && e.id !== employeeToEdit?.id)
+                  {(allManagers || [])
+                    .filter(e => e.id !== employeeToEdit?.id)
                     .map(emp => (
                       <option key={emp.id} value={emp.id}>
                         {emp.name} ({emp.empId || emp.emp_id})

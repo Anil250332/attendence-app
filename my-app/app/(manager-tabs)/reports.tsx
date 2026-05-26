@@ -131,7 +131,15 @@ export default function ManagerReportsScreen() {
       <View style={styles.cardFooter}>
         <View style={styles.footerInfo}>
           <Feather name="clock" size={rf(12)} color="#94A3B8" />
-          <Text style={styles.footerTime}>{item.submittedAt ? new Date(item.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}</Text>
+          <Text style={styles.footerTime}>
+            {item.submittedAt ? (() => {
+              try {
+                return new Date(item.submittedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+              } catch (e) {
+                return new Date(item.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              }
+            })() : 'N/A'}
+          </Text>
         </View>
         
         <TouchableOpacity 
@@ -294,7 +302,7 @@ const styles = StyleSheet.create({
   disabledSmallBtn: { opacity: 0.5 },
   smallEnableText: { color: '#61005A', fontSize: rf(11), fontWeight: '900' },
 
-  listContent: { paddingBottom: hp(10), gap: verticalScale(14) },
+  listContent: { paddingBottom: verticalScale(120), gap: verticalScale(14) },
   card: { backgroundColor: '#FFFFFF', borderRadius: scale(24), padding: scale(20), borderWidth: 1, borderColor: '#F1F5F9', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.03, shadowRadius: 10, elevation: 3 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: verticalScale(16) },
   userInfo: { flexDirection: 'row', gap: scale(12), alignItems: 'center' },

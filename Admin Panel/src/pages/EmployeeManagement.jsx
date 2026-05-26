@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { Search, Plus, Edit, Power, User, Briefcase, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleEmployeeStatus, fetchEmployees } from "../redux/slices/employeeSlice";
+import { toggleEmployeeStatus, fetchEmployees, fetchAllManagers } from "../redux/slices/employeeSlice";
+import { Shield } from "lucide-react";
 import { cn } from "../lib/utils";
 import AddEmployeeModal from "../components/employees/AddEmployeeModal";
 import ErrorBanner from "../components/common/ErrorBanner";
@@ -13,8 +14,15 @@ export default function EmployeeManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [roleFilter, setRoleFilter] = useState("All");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
+
+  const { managers: allManagersList } = useSelector((state) => state.employees);
+
+  useEffect(() => {
+    dispatch(fetchAllManagers());
+  }, [dispatch]);
 
 
 
@@ -26,12 +34,13 @@ export default function EmployeeManagement() {
       if (searchQuery) params.search = searchQuery;
       if (departmentFilter !== "All") params.department = departmentFilter;
       if (statusFilter !== "All") params.status = statusFilter;
-      
+      if (roleFilter !== "All") params.role = roleFilter;
+
       dispatch(fetchEmployees(params));
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery, departmentFilter, statusFilter]);
+  }, [dispatch, searchQuery, departmentFilter, statusFilter, roleFilter]);
 
   // Department list consistent with AddEmployeeModal
   const departments = [
@@ -57,7 +66,7 @@ export default function EmployeeManagement() {
   const stats = [
     { title: "Total Employees", value: total.toString(), valueColor: "text-gray-900" },
     { title: "Active", value: employeesData.filter(e => e.status === 'Active').length.toString(), valueColor: "text-emerald-600" },
-    { title: "Inactive", value: employeesData.filter(e => e.status === 'Inactive').length.toString(), valueColor: "text-rose-600" },
+    { title: "Managers", value: (allManagersList?.length || 0).toString(), valueColor: "text-violet-600" },
     { title: "Departments", value: (departments.length - 1).toString(), valueColor: "text-blue-600" },
   ];
 
@@ -70,7 +79,7 @@ export default function EmployeeManagement() {
           <h2 className="text-2xl font-bold text-gray-900">Employee Management</h2>
           <p className="text-gray-500 mt-1">Manage employee profiles and access</p>
         </div>
-        <button 
+        <button
           onClick={() => {
             setEmployeeToEdit(null);
             setIsAddModalOpen(true);
@@ -137,10 +146,10 @@ export default function EmployeeManagement() {
             </div>
           </div>
 
-          <div className="w-full md:w-64">
+          <div className="w-full md:w-48">
             <label className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest mb-2.5 ml-1">
               <Power size={14} className="text-violet-500" />
-              Employment Status
+              Status
             </label>
             <div className="relative">
               <select
@@ -149,8 +158,30 @@ export default function EmployeeManagement() {
                 className="block w-full px-4 py-3 border border-gray-200/80 rounded-2xl bg-white/80 text-sm appearance-none cursor-pointer focus:ring-4 focus:ring-violet-500/10 focus:border-violet-500 transition-all shadow-sm pr-10"
               >
                 <option value="All">All Status</option>
-                <option value="Active">Active Only</option>
-                <option value="Inactive">Inactive Only</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                <ChevronLeft className="-rotate-90" size={16} />
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full md:w-48">
+            <label className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-widest mb-2.5 ml-1">
+              <Shield size={14} className="text-violet-500" />
+              Role
+            </label>
+            <div className="relative">
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="block w-full px-4 py-3 border border-gray-200/80 rounded-2xl bg-white/80 text-sm appearance-none cursor-pointer focus:ring-4 focus:ring-violet-500/10 focus:border-violet-500 transition-all shadow-sm pr-10"
+              >
+                <option value="All">All Roles</option>
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Employee">Employee</option>
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
                 <ChevronLeft className="-rotate-90" size={16} />
@@ -171,6 +202,7 @@ export default function EmployeeManagement() {
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">DOB</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Salary</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Leave Bal</th>
+                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Manager</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
@@ -226,12 +258,18 @@ export default function EmployeeManagement() {
                       <div className="flex items-center gap-1.5">
                         <span className={cn(
                           "px-2.5 py-1 rounded-lg text-xs font-black shadow-sm border",
-                          (emp.paidLeaveBalance > 0) 
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
+                          (emp.paidLeaveBalance > 0)
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-100"
                             : "bg-gray-50 text-gray-400 border-gray-100"
                         )}>
                           {emp.paidLeaveBalance || 0} {emp.paidLeaveBalance === 1 ? 'Day' : 'Days'}
                         </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2 text-sm text-gray-700 font-medium">
+                        <User size={14} className="text-violet-400" />
+                        {allManagersList?.find(m => m.id === (emp.managerId || emp.manager_id))?.name || "None"}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -242,8 +280,8 @@ export default function EmployeeManagement() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1">
-                        <button onClick={() => { setEmployeeToEdit(emp); setIsAddModalOpen(true); }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit size={14}/></button>
-                        <button onClick={() => handleToggleStatus(emp)} className={cn("p-1.5 rounded-lg", emp.status === 'Active' ? "text-rose-600 hover:bg-rose-50" : "text-emerald-600 hover:bg-emerald-50")}><Power size={14}/></button>
+                        <button onClick={() => { setEmployeeToEdit(emp); setIsAddModalOpen(true); }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><Edit size={14} /></button>
+                        <button onClick={() => handleToggleStatus(emp)} className={cn("p-1.5 rounded-lg", emp.status === 'Active' ? "text-rose-600 hover:bg-rose-50" : "text-emerald-600 hover:bg-emerald-50")}><Power size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -255,11 +293,11 @@ export default function EmployeeManagement() {
 
 
       </div>
-      
-      <AddEmployeeModal 
-        isOpen={isAddModalOpen} 
+
+      <AddEmployeeModal
+        isOpen={isAddModalOpen}
         employeeToEdit={employeeToEdit}
-        onClose={() => { setIsAddModalOpen(false); setEmployeeToEdit(null); }} 
+        onClose={() => { setIsAddModalOpen(false); setEmployeeToEdit(null); }}
       />
     </div>
   );

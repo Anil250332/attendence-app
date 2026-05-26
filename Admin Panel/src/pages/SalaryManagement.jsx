@@ -35,8 +35,8 @@ export default function SalaryManagement() {
     : salaryData.filter(s => s.status === filter);
 
   // Calculate Payout stats
-  const totalPayout = salaryData.reduce((acc, curr) => acc + Number(curr.finalSalary || 0), 0);
-  const totalDeductions = salaryData.reduce((acc, curr) => acc + Number(curr.deductions || 0), 0);
+  const totalPayout = Math.round(salaryData.reduce((acc, curr) => acc + Number(curr.finalSalary || 0), 0));
+  const totalDeductions = Math.round(salaryData.reduce((acc, curr) => acc + Number(curr.deductions || 0), 0));
   const pendingCount = salaryData.filter(s => s.status === 'Pending').length;
 
   const getStatusBadge = (status) => {
@@ -235,7 +235,7 @@ export default function SalaryManagement() {
                         </div>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-gray-900 border-r border-gray-50/50">
-                        ₹{Number(emp.baseSalary).toLocaleString('en-IN')}
+                        ₹{Math.round(Number(emp.baseSalary)).toLocaleString('en-IN')}
                       </td>
                       {/* Days = Fixed 30 */}
                       <td className="px-4 py-4 whitespace-nowrap text-center border-r border-gray-50/50">
@@ -294,10 +294,10 @@ export default function SalaryManagement() {
                       {!isCurrentMonth && (
                         <>
                           <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-rose-600 border-r border-gray-50/50">
-                            -₹{Number(emp.deductions || 0).toLocaleString('en-IN')}
+                            -₹{Math.round(Number(emp.deductions || 0)).toLocaleString('en-IN')}
                           </td>
                           <td className="px-5 py-4 whitespace-nowrap text-sm font-bold text-blue-600 border-r border-gray-50/50">
-                            ₹{Number(emp.finalSalary || 0).toLocaleString('en-IN')}
+                            ₹{Math.round(Number(emp.finalSalary || 0)).toLocaleString('en-IN')}
                           </td>
                           <td className="px-5 py-4 whitespace-nowrap border-r border-gray-50/50">
                             {getStatusBadge(emp.status)}

@@ -29,7 +29,17 @@ function assertValidDateRange(startDate, endDate) {
 
 function inclusiveDayCount(startDate, endDate) {
   assertValidDateRange(startDate, endDate);
-  return dayjs(endDate).diff(dayjs(startDate), 'day') + 1;
+  let count = 0;
+  let cursor = dayjs(startDate);
+  const last = dayjs(endDate);
+
+  while (!cursor.isAfter(last, 'day')) {
+    if (cursor.day() !== 0) { // 0 is Sunday
+      count++;
+    }
+    cursor = cursor.add(1, 'day');
+  }
+  return count;
 }
 
 function datesBetween(startDate, endDate) {
@@ -72,9 +82,26 @@ function countWorkingDays(year, month) {
   return workingDays;
 }
 
+function workingDatesBetween(startDate, endDate) {
+  assertValidDateRange(startDate, endDate);
+  const dates = [];
+  let cursor = dayjs(startDate);
+  const last = dayjs(endDate);
+
+  while (!cursor.isAfter(last, 'day')) {
+    if (cursor.day() !== 0) { // 0 is Sunday
+      dates.push(cursor.format('YYYY-MM-DD'));
+    }
+    cursor = cursor.add(1, 'day');
+  }
+
+  return dates;
+}
+
 module.exports = {
   assertValidDateRange,
   datesBetween,
+  workingDatesBetween,
   daysInMonth,
   inclusiveDayCount,
   monthBounds,

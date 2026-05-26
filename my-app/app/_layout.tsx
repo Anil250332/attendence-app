@@ -6,6 +6,8 @@ import { Provider } from 'react-redux';
 import { Alert, Platform, LogBox, View, StyleSheet, Image, ImageBackground, Animated } from 'react-native';
 import { store } from '../store';
 import { loadStoredAuth } from '../store/slices/authSlice';
+import { useAppSelector } from '../hooks/useRedux';
+import { useSegments, useRouter } from 'expo-router';
 import 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSocket } from '@/hooks/useSocket';
 import NotificationBanner from '../components/ui/NotificationBanner';
+import { SocketProvider } from '../context/SocketContext';
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
@@ -45,6 +48,10 @@ async function requestPermissions() {
 
 function AppContent({ onReady }: { onReady: () => void }) {
   const colorScheme = useColorScheme();
+  const router = useRouter();
+  const segments = useSegments();
+  const { token, isLoading: authLoading } = useAppSelector((state) => state.auth);
+  
   useSocket(); // Mount socket globally
   
   useEffect(() => {
@@ -54,6 +61,23 @@ function AppContent({ onReady }: { onReady: () => void }) {
       onReady();
     }, 2000);
   }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    const inAuthGroup = segments[0] === 'login' || 
+                       segments[0] === 'forgot-password' || 
+                       segments[0] === 'check-email' ||
+                       segments[0] === 'reset-password';
+
+    if (!token && !inAuthGroup) {
+      // Redirect to login if no token and not already in auth screens
+      router.replace('/login');
+    } else if (token && inAuthGroup) {
+      // If we have a token but are on login page, go to index to handle role-based redirect
+      router.replace('/');
+    }
+  }, [token, authLoading, segments]);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -112,33 +136,35 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
-      <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
-        <AppContent onReady={() => {}} />
-        <NotificationBanner />
-        
-        {/* Animated Custom Splash Overlay */}
-        <Animated.View 
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill, 
-            { opacity: fadeAnim, backgroundColor: '#0F172A', zIndex: 9999 }
-          ]}
-        >
-          <ImageBackground
-            source={require('../assets/images/bg.png')}
-            style={styles.splashBg}
-            resizeMode="cover"
+      <SocketProvider>
+        <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
+          <AppContent onReady={() => {}} />
+          <NotificationBanner />
+          
+          {/* Animated Custom Splash Overlay */}
+          <Animated.View 
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill, 
+              { opacity: fadeAnim, backgroundColor: '#0F172A', zIndex: 9999 }
+            ]}
           >
-            <View style={styles.overlay}>
-              <Animated.Image
-                source={require('../assets/images/fav.png')}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-            </View>
-          </ImageBackground>
-        </Animated.View>
-      </View>
+            <ImageBackground
+              source={require('../assets/images/bg.png')}
+              style={styles.splashBg}
+              resizeMode="cover"
+            >
+              <View style={styles.overlay}>
+                <Animated.Image
+                  source={require('../assets/images/fav.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+              </View>
+            </ImageBackground>
+          </Animated.View>
+        </View>
+      </SocketProvider>
     </Provider>
   );
 }
