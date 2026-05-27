@@ -3,6 +3,33 @@ import { router } from 'expo-router';
 import { API_BASE_URL, API_TIMEOUT } from '../constants/api';
 import * as storage from '../utils/storage';
 
+const apiUrl = (path: string) => `${API_BASE_URL.replace(/\/$/, '')}${path}`;
+
+const parseJsonResponse = async (response: Response) => {
+  const text = await response.text();
+  if (!text) return {};
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+};
+
+const fetchWithTimeout = async (url: string, options: RequestInit, timeoutMs: number) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 // 1. Axios Instance Setup
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -61,10 +88,22 @@ export const apiService = {
   getAttendance: (limit = 30) => api.get('/me/attendance', { params: { limit } }).then(res => res.data),
   getAttendanceLogs: (params: any) => api.get('/attendance', { params }).then(res => res.data),
   markAttendance: async (formData: any) => {
-    const response = await api.post('/me/attendance', formData, {
-      timeout: 60000,
-    });
-    return response.data;
+    const token = await storage.getItem('userToken');
+    const response = await fetchWithTimeout(apiUrl('/me/attendance'), {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    }, 60000);
+
+    const data = await parseJsonResponse(response);
+
+    if (!response.ok) {
+      const error = new Error(data.message || `Attendance upload failed with status ${response.status}`);
+      (error as any).response = { status: response.status, data };
+      throw error;
+    }
+
+    return data;
   },
 
   // Daily Reports
