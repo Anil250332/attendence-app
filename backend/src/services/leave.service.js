@@ -172,7 +172,7 @@ async function createLeave(payload) {
 }
 
 async function updateStatus(id, payload, reviewerId, reviewerRole, isEmployee = false) {
-  const isManager = reviewerRole === 'Manager' || isEmployee;
+  const isManager = reviewerRole?.toLowerCase() === 'manager';
   const statusValue = isManager ? (payload.managerStatus || payload.adminStatus) : payload.adminStatus;
 
   if (statusValue === 'Rejected' && !payload.rejectionReason && !payload.reason) {
@@ -183,7 +183,11 @@ async function updateStatus(id, payload, reviewerId, reviewerRole, isEmployee = 
 
   const { updatedLeave, oldStatus } = await transaction(async (connection) => {
     const [rows] = await connection.execute(
-      `SELECT * FROM leave_requests WHERE id = ? LIMIT 1`,
+      `SELECT lr.*, e.manager_id 
+       FROM leave_requests lr
+       JOIN employees e ON e.id = lr.employee_id
+       WHERE lr.id = ? 
+       LIMIT 1`,
       [id]
     );
     const leave = rows[0];
@@ -191,6 +195,12 @@ async function updateStatus(id, payload, reviewerId, reviewerRole, isEmployee = 
     if (!leave) {
       const error = new Error('Leave request not found.');
       error.status = 404;
+      throw error;
+    }
+
+    if (isManager && leave.manager_id !== reviewerId) {
+      const error = new Error('Access denied. You can only review leaves for your own subordinates.');
+      error.status = 403;
       throw error;
     }
 
@@ -348,6 +358,19 @@ async function updateStatus(id, payload, reviewerId, reviewerRole, isEmployee = 
 async function monthlySummary(filters) {
   const year = filters.year || new Date().getFullYear();
   const month = filters.month || new Date().getMonth() + 1;
+  const params = { year, month };
+  const clauses = [];
+
+  if (filters.managerId) {
+    clauses.push('e.manager_id = :managerId');
+    params.managerId = filters.managerId;
+  }
+  if (filters.employeeId) {
+    clauses.push('e.id = :employeeId');
+    params.employeeId = filters.employeeId;
+  }
+
+  const whereClause = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
   return query(
     `SELECT
@@ -361,9 +384,10 @@ async function monthlySummary(filters) {
       AND lr.admin_status = 'Approved'
       AND YEAR(lr.start_date) = :year
       AND MONTH(lr.start_date) = :month
+     ${whereClause}
      GROUP BY e.id, e.emp_id, e.name
      ORDER BY e.name ASC`,
-    { year, month }
+    params
   );
 }
 

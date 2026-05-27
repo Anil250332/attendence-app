@@ -22,7 +22,8 @@ async function getDashboardSummary(managerId, params = {}) {
     topAbsent,
     deptAttendance,
     deptSalary,
-    auditSummary
+    auditSummary,
+    pendingWorkStats
   ] = await Promise.all([
     reportRepository.getAttendanceStats(queryParams),
     reportRepository.getLeaveDistribution(queryParams),
@@ -32,7 +33,8 @@ async function getDashboardSummary(managerId, params = {}) {
     reportRepository.getTopAbsenteeism(queryParams),
     reportRepository.getDeptAttendanceStats(queryParams),
     reportRepository.getDeptSalaryStats(),
-    reportRepository.getAuditSummary()
+    reportRepository.getAuditSummary(),
+    reportRepository.getPendingWorkStats(queryParams)
   ]);
 
   return {
@@ -45,6 +47,7 @@ async function getDashboardSummary(managerId, params = {}) {
     deptAttendance,
     deptSalary,
     auditSummary,
+    pendingWorkStats,
     range: { 
       startDate: startDate || new Date(new Date().setDate(new Date().getDate() - (days || 30))).toISOString().split('T')[0],
       endDate: endDate || currentDate

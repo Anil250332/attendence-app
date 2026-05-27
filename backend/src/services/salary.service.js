@@ -226,6 +226,7 @@ async function calculateSalary(payload, adminId) {
         row.oneDaySalary = oneDaySalary;
         row.salaryCycleDays = SALARY_CYCLE_DAYS;
         row.isPaidLeaveEligible = !!employee.is_paid_leave_eligible;
+        row.totalWorkingDays = totals.totalWorkingDays;
       }
       salaries.push(row);
     }
@@ -289,6 +290,7 @@ async function listSalaries(filters) {
       totalLate: Number(totals.totalLate || 0),
       totalHalfDays: Number(totals.totalHalfDays || 0),
       holidayDays: Number(totals.holidayDays || 0),
+      totalWorkingDays: Number(totals.totalWorkingDays || 0),
       // Salary calculations: Use DB values ONLY if locked (Paid)
       deductions: isLocked ? Number(existingRecord.deductions || 0) : liveTotalDeductions,
       finalSalary: isLocked ? Number(existingRecord.finalSalary || 0) : liveFinalSalary,

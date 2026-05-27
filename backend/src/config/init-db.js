@@ -119,4 +119,32 @@ async function ensureReportsPermission() {
   }
 }
 
-module.exports = { ensureAuditEmployeeColumn, initNotificationsTable, initDailyReportTables };
+async function ensurePushTokenColumn() {
+  try {
+    const rows = await query(
+      `SELECT COUNT(*) AS total
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = :database
+         AND TABLE_NAME = 'employees'
+         AND COLUMN_NAME = 'push_token'`,
+      { database: env.db.database }
+    );
+
+    if (Number(rows[0]?.total || 0) === 0) {
+      await query(`
+        ALTER TABLE employees
+        ADD COLUMN push_token VARCHAR(255) NULL
+      `);
+      console.log('[DB] Employees push_token column initialized');
+    }
+  } catch (err) {
+    console.error('[DB] Error ensuring employees push_token column:', err);
+  }
+}
+
+module.exports = { 
+  ensureAuditEmployeeColumn, 
+  initNotificationsTable, 
+  initDailyReportTables,
+  ensurePushTokenColumn
+};

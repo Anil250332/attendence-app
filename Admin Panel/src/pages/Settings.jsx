@@ -48,6 +48,41 @@ export default function Settings() {
   );
 }
 
+function TimeSelect({ value, onChange }) {
+  const [h, m] = value.split(':');
+  const hour24 = parseInt(h);
+  const ampm = hour24 >= 12 ? 'PM' : 'AM';
+  const hour12 = (hour24 % 12 || 12).toString().padStart(2, '0');
+
+  const update = (newH12, newM, newAmpm) => {
+    let h24 = parseInt(newH12);
+    if (newAmpm === 'PM' && h24 < 12) h24 += 12;
+    if (newAmpm === 'AM' && h24 === 12) h24 = 0;
+    onChange(`${h24.toString().padStart(2, '0')}:${newM}`);
+  };
+
+  return (
+    <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
+      <select value={hour12} onChange={(e) => update(e.target.value, m, ampm)} className="bg-transparent text-sm font-black px-1.5 outline-none text-gray-900">
+        {Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0')).map(v => <option key={v} value={v}>{v}</option>)}
+      </select>
+      <span className="text-gray-400 font-bold">:</span>
+      <select value={m} onChange={(e) => update(hour12, e.target.value, ampm)} className="bg-transparent text-sm font-black px-1.5 outline-none text-gray-900">
+        {Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0')).map(v => <option key={v} value={v}>{v}</option>)}
+      </select>
+      <button 
+        onClick={() => update(hour12, m, ampm === 'AM' ? 'PM' : 'AM')} 
+        className={cn(
+          "text-[10px] font-black px-2 py-1 rounded-md uppercase transition-all shadow-sm", 
+          ampm === 'AM' ? "bg-indigo-600 text-white" : "bg-fuchsia-600 text-white"
+        )}
+      >
+        {ampm}
+      </button>
+    </div>
+  );
+}
+
 function SettingsForm({ serverSettings, loading, error, onRetry, onSave }) {
   const toast = useToast();
   const [attendanceRules, setAttendanceRules] = useState(() => buildInitialAttendanceRules(serverSettings));
@@ -78,41 +113,6 @@ function SettingsForm({ serverSettings, loading, error, onRetry, onSave }) {
     } else {
       toast.error("Failed to save settings. Please try again.");
     }
-  };
-
-  const TimeSelect = ({ value, onChange }) => {
-    const [h, m] = value.split(':');
-    const hour24 = parseInt(h);
-    const ampm = hour24 >= 12 ? 'PM' : 'AM';
-    const hour12 = (hour24 % 12 || 12).toString().padStart(2, '0');
-
-    const update = (newH12, newM, newAmpm) => {
-      let h24 = parseInt(newH12);
-      if (newAmpm === 'PM' && h24 < 12) h24 += 12;
-      if (newAmpm === 'AM' && h24 === 12) h24 = 0;
-      onChange(`${h24.toString().padStart(2, '0')}:${newM}`);
-    };
-
-    return (
-      <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
-        <select value={hour12} onChange={(e) => update(e.target.value, m, ampm)} className="bg-transparent text-sm font-black px-1.5 outline-none text-gray-900">
-          {Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0')).map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <span className="text-gray-400 font-bold">:</span>
-        <select value={m} onChange={(e) => update(hour12, e.target.value, ampm)} className="bg-transparent text-sm font-black px-1.5 outline-none text-gray-900">
-          {Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0')).map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <button 
-          onClick={() => update(hour12, m, ampm === 'AM' ? 'PM' : 'AM')} 
-          className={cn(
-            "text-[10px] font-black px-2 py-1 rounded-md uppercase transition-all shadow-sm", 
-            ampm === 'AM' ? "bg-indigo-600 text-white" : "bg-fuchsia-600 text-white"
-          )}
-        >
-          {ampm}
-        </button>
-      </div>
-    );
   };
 
   return (

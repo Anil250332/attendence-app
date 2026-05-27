@@ -41,6 +41,13 @@ async function loginAdmin(email, password, system = 'mobile') {
       { email }
     );
     isEmployee = true;
+  } else {
+    // User found in admins table — block them from mobile app
+    if (system === 'mobile') {
+      const error = new Error('Admin accounts cannot access the mobile app. Please use the Admin Panel.');
+      error.status = 403;
+      throw error;
+    }
   }
 
   const foundUser = user[0];

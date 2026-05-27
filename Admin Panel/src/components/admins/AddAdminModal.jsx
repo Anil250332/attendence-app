@@ -1,64 +1,48 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Eye, EyeOff, Shield, CheckCircle2, Save } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useDispatch } from "react-redux";
 import { addAdmin, updateAdmin } from "../../redux/slices/adminSlice";
 import { useToast } from "../../context/ToastContext";
 
+// Removed "Manager" role as per user request to avoid confusion and prevent manager access to admin panel
+const roles = ["Super Admin", "HR Admin", "Finance Admin"];
+
+const permissionsList = [
+  { id: "employees", title: "Employee Management", desc: "Add/edit employee records" },
+  { id: "attendance", title: "Attendance Control", desc: "Manage attendance records" },
+  { id: "leaves", title: "Leave Management", desc: "Approve/reject leave requests" },
+  { id: "salary", title: "Salary Management", desc: "View and manage payroll" },
+  { id: "admins", title: "Admin Management", desc: "Manage admin users" },
+  { id: "reports", title: "Reports", desc: "Generate and view reports" },
+  { id: "audit", title: "Audit Logs", desc: "View system audit trails" },
+  { id: "settings", title: "Settings", desc: "Modify system settings" },
+];
+
+const rolePresets = {
+  "Super Admin": ["employees", "attendance", "leaves", "salary", "admins", "reports", "audit", "settings"],
+  "HR Admin": ["employees", "leaves", "reports", "audit"],
+  "Finance Admin": ["salary", "reports", "audit"]
+};
+
 export default function AddAdminModal({ isOpen, onClose, adminToEdit }) {
   const dispatch = useDispatch();
   const toast = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState("HR Admin");
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
-  const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
+  const [selectedRole, setSelectedRole] = useState(
+    adminToEdit && roles.includes(adminToEdit.role) ? adminToEdit.role : "HR Admin"
+  );
+  const [selectedPermissions, setSelectedPermissions] = useState(
+    adminToEdit ? adminToEdit.permissions || [] : rolePresets["HR Admin"]
+  );
+  const [formData, setFormData] = useState({
+    name: adminToEdit?.name || "",
+    email: adminToEdit?.email || "",
+    password: "",
+    confirmPassword: ""
+  });
   const [errors, setErrors] = useState({});
-
-  // Removed "Manager" role as per user request to avoid confusion and prevent manager access to admin panel
-  const roles = ["Super Admin", "HR Admin", "Finance Admin"];
-  
-  const permissionsList = [
-    { id: "employees", title: "Employee Management", desc: "Add/edit employee records" },
-    { id: "attendance", title: "Attendance Control", desc: "Manage attendance records" },
-    { id: "leaves", title: "Leave Management", desc: "Approve/reject leave requests" },
-    { id: "salary", title: "Salary Management", desc: "View and manage payroll" },
-    { id: "admins", title: "Admin Management", desc: "Manage admin users" },
-    { id: "reports", title: "Reports", desc: "Generate and view reports" },
-    { id: "audit", title: "Audit Logs", desc: "View system audit trails" },
-    { id: "settings", title: "Settings", desc: "Modify system settings" },
-  ];
-
-  const rolePresets = {
-    "Super Admin": ["employees", "attendance", "leaves", "salary", "admins", "reports", "audit", "settings"],
-    "HR Admin": ["employees", "leaves", "reports", "audit"],
-    "Finance Admin": ["salary", "reports", "audit"]
-  };
-
-  useEffect(() => {
-    setSelectedPermissions(rolePresets[selectedRole] || []);
-  }, [selectedRole]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setErrors({});
-      if (adminToEdit) {
-        setFormData({
-          name: adminToEdit.name || "",
-          email: adminToEdit.email || "",
-          password: "",
-          confirmPassword: ""
-        });
-        // If it was a manager, downgrade to HR Admin for UI consistency or keep as is if it's super
-        setSelectedRole(roles.includes(adminToEdit.role) ? adminToEdit.role : "HR Admin");
-        setSelectedPermissions(adminToEdit.permissions || []);
-      } else {
-        setFormData({ name: "", email: "", password: "", confirmPassword: "" });
-        setSelectedRole("HR Admin");
-        setSelectedPermissions(rolePresets["HR Admin"]);
-      }
-    }
-  }, [isOpen, adminToEdit]);
 
   if (!isOpen) return null;
 
@@ -196,7 +180,10 @@ export default function AddAdminModal({ isOpen, onClose, adminToEdit }) {
                 <button
                   key={role}
                   type="button"
-                  onClick={() => setSelectedRole(role)}
+                  onClick={() => {
+                    setSelectedRole(role);
+                    setSelectedPermissions(rolePresets[role] || []);
+                  }}
                   className={cn(
                     "flex flex-col items-center gap-2 px-6 py-5 rounded-4xl border-2 text-sm font-black transition-all flex-1 min-w-[160px] relative overflow-hidden group",
                     selectedRole === role 

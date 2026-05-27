@@ -83,6 +83,14 @@ async function applyForLeave(employeeId, payload) {
   return { message: 'Leave request submitted successfully.', data: result };
 }
 
+async function updatePushToken(employeeId, token) {
+  const { query } = require('../config/db');
+  await query(
+    `UPDATE employees SET push_token = :token WHERE id = :id`,
+    { token, id: employeeId }
+  );
+}
+
 module.exports = {
   getMyProfile,
   getMyAttendance,
@@ -90,5 +98,6 @@ module.exports = {
   getMySalaries,
   changeMyPassword,
   markMyAttendance,
-  applyForLeave
+  applyForLeave,
+  updatePushToken
 };

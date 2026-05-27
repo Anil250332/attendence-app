@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
-import { getAttendance } from '../../services/me';
+import { apiService } from '../../services/apiService';
 import { fetchLeaveSummary } from '../../store/slices/leaveSlice';
 import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
 import { logout } from '../../store/slices/authSlice';
@@ -32,7 +32,7 @@ export default function ProfileScreen() {
     const loadStats = async () => {
       try {
         const [attendanceRes] = await Promise.all([
-          getAttendance(30),
+          apiService.getAttendance(30),
           dispatch(fetchLeaveSummary({}))
         ]);
 

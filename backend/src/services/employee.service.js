@@ -47,7 +47,7 @@ async function listEmployees(filters, currentUser) {
       params: { search: `%${filters.search}%` }
     },
     // Add manager restriction if the user is a Manager
-    manager_restriction: (currentUser?.isEmployee && currentUser?.role === 'Manager') ? {
+    manager_restriction: (currentUser?.isEmployee && currentUser?.role?.toLowerCase() === 'manager') ? {
       clause: 'manager_id = :currentUserId',
       params: { currentUserId: currentUser.id }
     } : null
@@ -135,6 +135,12 @@ async function getSubordinates(managerId) {
 }
 
 async function createEmployee(payload, adminId) {
+  if (payload.role === 'Manager' && payload.managerId) {
+    const err = new Error('A manager cannot have a reporting manager.');
+    err.status = 400;
+    throw err;
+  }
+
   return transaction(async (connection) => {
     const passwordHash = await bcrypt.hash(payload.password, env.bcryptRounds);
 
@@ -226,6 +232,12 @@ async function updateEmployee(id, payload, adminId) {
       status: payload.status ?? existing.status,
       isPaidLeaveEligible: payload.isPaidLeaveEligible !== undefined ? payload.isPaidLeaveEligible : existing.isPaidLeaveEligible
     };
+
+    if (updates.role === 'Manager' && updates.managerId !== null && updates.managerId !== undefined) {
+      const error = new Error('A manager cannot have a reporting manager.');
+      error.status = 400;
+      throw error;
+    }
 
     try {
       await connection.execute(

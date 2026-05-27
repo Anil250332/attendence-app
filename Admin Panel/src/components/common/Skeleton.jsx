@@ -1,4 +1,3 @@
-import React from 'react';
 
 const Skeleton = ({ className = '', width, height, borderRadius = '0.75rem' }) => {
   return (

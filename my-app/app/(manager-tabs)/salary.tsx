@@ -14,7 +14,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { getSalaries } from '../../services/me';
+import { apiService } from '../../services/apiService';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
 export default function SalaryScreen() {
@@ -27,7 +27,7 @@ export default function SalaryScreen() {
 
   const loadSalaries = async () => {
     try {
-      const response = await getSalaries();
+      const response = await apiService.getSalaries();
       if (response.success) {
         setSalaries(response.data);
         if (response.data.length > 0) {
@@ -169,7 +169,7 @@ export default function SalaryScreen() {
                     )}
                   </View>
                   {selectedSalary?.adjustmentReview && (
-                    <Text style={{ fontSize: rf(12), color: '#0C4A6E', fontStyle: 'italic' }}>"{selectedSalary.adjustmentReview}"</Text>
+                    <Text style={{ fontSize: rf(12), color: '#0C4A6E', fontStyle: 'italic' }}>{"\"" + selectedSalary.adjustmentReview + "\""}</Text>
                   )}
                 </View>
               )}

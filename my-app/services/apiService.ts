@@ -63,10 +63,6 @@ export const apiService = {
   markAttendance: async (formData: any) => {
     const response = await api.post('/me/attendance', formData, {
       timeout: 60000,
-      headers: {
-        'Content-Type': 'multipart/form-data', // Re-enabling as it's often needed in RN Axios 1.x
-      },
-      transformRequest: (data) => data, // CRITICAL: Prevent Axios from serializing FormData
     });
     return response.data;
   },
@@ -83,6 +79,8 @@ export const apiService = {
   // Leaves
   getLeaves: (params: any) => api.get('/leaves', { params }).then(res => res.data),
   createLeave: (data: any) => api.post('/leaves', data).then(res => res.data),
+  getMyLeaves: () => api.get('/me/leaves').then(res => res.data),
+  applyLeave: (data: any) => api.post('/me/leaves', data).then(res => res.data),
   getLeaveSummary: (params: any) => api.get('/leaves/summary', { params }).then(res => res.data),
   updateLeaveStatus: (id: string, data: any) => api.patch(`/leaves/${id}/status`, data).then(res => res.data),
 
@@ -93,6 +91,7 @@ export const apiService = {
   getNotifications: () => api.get('/notifications', { params: { all: 'true' } }).then(res => res.data),
   markNotificationAsRead: (id: number) => api.put(`/notifications/${id}/read`).then(res => res.data),
   markAllNotificationsAsRead: () => api.put('/notifications/read-all').then(res => res.data),
+  registerPushToken: (token: string) => api.post('/me/push-token', { token }).then(res => res.data),
 };
 
 export default api;

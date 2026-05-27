@@ -1,4 +1,4 @@
-import { X, User, Calendar, FileText, Save, AlertCircle } from "lucide-react";
+import { X, User, Calendar, FileText, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addManualAttendance, addBulkManualAttendance } from "../../redux/slices/attendanceSlice";
@@ -10,7 +10,7 @@ export default function AddManualAttendanceModal({ isOpen, onClose }) {
   const dispatch = useDispatch();
   const toast = useToast();
   const { list: employees } = useSelector((state) => state.employees);
-  const { list: attendanceData, loading, error: submitError } = useSelector((state) => state.attendance);
+  const { loading } = useSelector((state) => state.attendance);
 
   const [formData, setFormData] = useState({
     employeeId: "",

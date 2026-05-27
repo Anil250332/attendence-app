@@ -39,6 +39,46 @@ const sendNotification = async (targetType, targetId, type, message, data = {}) 
     timestamp: new Date()
   };
 
+  // Send Push Notification if target has a token
+  if (targetId && (targetType === 'manager' || targetType === 'user')) {
+    try {
+      const rows = await query(
+        `SELECT push_token FROM employees WHERE id = :id LIMIT 1`,
+        { id: targetId }
+      );
+      const pushToken = rows[0]?.push_token;
+      
+      if (pushToken && (pushToken.startsWith('ExponentPushToken[') || pushToken.startsWith('ExpoPushToken['))) {
+        console.log(`[Notification] Sending Push Notification to token: ${pushToken}`);
+        
+        // Fire-and-forget push delivery
+        fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            to: pushToken,
+            sound: 'default',
+            title: 'Adryter 🚀',
+            body: message,
+            data: data,
+          }),
+        }).then(res => res.json())
+          .then(resData => {
+            console.log('[Notification] Push API Response:', resData);
+          })
+          .catch(pushErr => {
+            console.error('[Notification] Error calling Push API:', pushErr);
+          });
+      }
+    } catch (err) {
+      console.error('[Notification] Error fetching push token:', err);
+    }
+  }
+
   switch (targetType) {
     case 'admin':
       console.log(`[Notification] Emitting to Admin Room`);

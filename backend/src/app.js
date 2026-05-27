@@ -20,24 +20,36 @@ const { errorHandler, notFoundHandler } = require('./middleware/error.middleware
 function createApp() {
   const app = express();
 
+  const { env } = require('./config/env');
+  if (env.isProduction) {
+    app.set('trust proxy', 1);
+  }
+
   app.use(compression()); // Standard Senior Dev Optimization
   app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     contentSecurityPolicy: false,
   }));
   
+  const allowedOrigins = env.allowedOrigins || [];
   app.use(cors({
     origin: (origin, callback) => {
-      // Allow all origins to fix CORS when credentials are true
-      callback(null, origin || '*');
+      if (!env.isProduction || !origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        callback(null, origin || '*');
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true
   }));
   app.use(express.json({ limit: '10mb' })); // Increased limit
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use('/api/uploads', express.static('uploads'));
+
+  app.get('/api', (req, res) => {
+    res.json({ success: true, message: 'Welcome to the Attendance API' });
+  });
 
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' });

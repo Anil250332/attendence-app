@@ -245,6 +245,34 @@ async function getAuditSummary() {
   );
 }
 
+async function getPendingWorkStats(params) {
+  const { days, startDate, endDate } = params;
+  if (startDate && endDate) {
+    return query(
+      `SELECT e.name, e.emp_id as empId, COUNT(*) as count
+       FROM daily_reports dr
+       JOIN employees e ON e.id = dr.employee_id
+       WHERE dr.pending_work != '' AND dr.pending_work IS NOT NULL AND dr.pending_work != 'None' AND dr.pending_work != 'none'
+         AND dr.report_date BETWEEN :startDate AND :endDate
+       GROUP BY e.id, e.name, e.emp_id
+       ORDER BY count DESC
+       LIMIT 5`,
+      { startDate, endDate }
+    );
+  }
+  return query(
+    `SELECT e.name, e.emp_id as empId, COUNT(*) as count
+     FROM daily_reports dr
+     JOIN employees e ON e.id = dr.employee_id
+     WHERE dr.pending_work != '' AND dr.pending_work IS NOT NULL AND dr.pending_work != 'None' AND dr.pending_work != 'none'
+       AND dr.report_date >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
+     GROUP BY e.id, e.name, e.emp_id
+     ORDER BY count DESC
+     LIMIT 5`,
+    { days: days || 30 }
+  );
+}
+
 module.exports = {
   getAttendanceStats,
   getLeaveDistribution,
@@ -255,5 +283,6 @@ module.exports = {
   getTopAbsenteeism,
   getDeptAttendanceStats,
   getDeptSalaryStats,
-  getAuditSummary
+  getAuditSummary,
+  getPendingWorkStats
 };

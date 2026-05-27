@@ -22,7 +22,8 @@ const reportSlice = createSlice({
       topAbsent: [],
       deptAttendance: [],
       deptSalary: [],
-      auditSummary: []
+      auditSummary: [],
+      pendingWorkStats: []
     },
     loading: false,
     error: null,

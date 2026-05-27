@@ -57,18 +57,7 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleMarkAsRead = async (notifId) => {
-    try {
-      const res = await API.put(`/notifications/${notifId}/read`);
-      const data = res.data;
-      if (data?.success) {
-        setNotifications(prev => prev.filter(n => n.id !== notifId));
-        setUnreadCount(prev => Math.max(0, prev - 1));
-      }
-    } catch (err) {
-      console.error('Error marking as read:', err);
-    }
-  };
+
 
   const handleMarkAllAsRead = async () => {
     try {

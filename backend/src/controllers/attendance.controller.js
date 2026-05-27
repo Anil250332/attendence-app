@@ -6,7 +6,7 @@ async function list(req, res, next) {
 
     // Data visibility restriction
     if (req.user.isEmployee) {
-      if (req.user.role === 'Manager') {
+      if (req.user.role?.toLowerCase() === 'manager') {
         // Managers see their own and their subordinates' attendance
         // Note: The service should handle the OR condition if both are provided, 
         // but typically a manager wants to see their team.

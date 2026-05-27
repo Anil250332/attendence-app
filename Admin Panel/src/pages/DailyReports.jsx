@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Calendar, Eye, FileText, Loader2, Search, X } from "lucide-react";
+import { Calendar, Eye, FileText, Search, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import ErrorBanner from "../components/common/ErrorBanner";
 import { clearDailyReportDetails, fetchDailyReportDetails, fetchDailyReports } from "../redux/slices/dailyReportSlice";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 const today = new Date().toISOString().slice(0, 10);
 

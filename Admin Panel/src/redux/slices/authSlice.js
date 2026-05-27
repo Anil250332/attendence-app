@@ -18,13 +18,13 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
   }
 });
 
-export const logout = createAsyncThunk('auth/logout', async (_, { rejectWithValue }) => {
+export const logout = createAsyncThunk('auth/logout', async () => {
   try {
     await API.post('/auth/logout');
     localStorage.removeItem('token');
     localStorage.removeItem('admin');
     return null;
-  } catch (error) {
+  } catch {
     // Even if logout API fails (e.g. token expired), we should still clear local storage
     localStorage.removeItem('token');
     localStorage.removeItem('admin');
@@ -39,7 +39,7 @@ const authSlice = createSlice({
       try {
         const item = localStorage.getItem('admin');
         return item && item !== 'undefined' ? JSON.parse(item) : null;
-      } catch (e) {
+      } catch {
         return null;
       }
     })(),

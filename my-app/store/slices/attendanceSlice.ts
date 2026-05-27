@@ -1,4 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { Platform } from 'react-native';
 import { apiService } from '../../services/apiService';
 
 interface AttendanceLog {
@@ -78,12 +79,18 @@ export const submitAttendance = createAsyncThunk(
 
       const filename = `attendance-${Date.now()}.jpg`;
       
-      // @ts-ignore
-      formData.append('photo', {
-        uri: payload.photoUri,
-        name: filename,
-        type: 'image/jpeg',
-      });
+      if (Platform.OS === 'web') {
+        const response = await fetch(payload.photoUri);
+        const blob = await response.blob();
+        formData.append('photo', blob, filename);
+      } else {
+        // @ts-ignore
+        formData.append('photo', {
+          uri: payload.photoUri,
+          name: filename,
+          type: 'image/jpeg',
+        });
+      }
 
       const response = await apiService.markAttendance(formData);
       if (response.success) {

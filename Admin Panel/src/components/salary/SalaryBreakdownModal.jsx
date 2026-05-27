@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { X, Calendar, User, IndianRupee, Clock, Home, UserCheck, UserX, AlertCircle, ShieldAlert, BadgeCheck, Edit3 } from "lucide-react";
-import { cn } from "../../lib/utils";
+import { X, User, Clock, Home, UserCheck, AlertCircle, ShieldAlert, BadgeCheck, Edit3 } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { updateSalaryStatus } from "../../redux/slices/salarySlice";
 import dayjs from "dayjs";

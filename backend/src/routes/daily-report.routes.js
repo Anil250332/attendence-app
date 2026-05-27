@@ -27,7 +27,7 @@ router.post(
   [
     body('assignedTask').isString().trim().notEmpty().withMessage('Assigned task is required.'),
     body('completedWork').isString().trim().notEmpty().withMessage('Completed work is required.'),
-    body('pendingWork').isString().trim().notEmpty().withMessage('Pending work is required.')
+    body('pendingWork').optional({ checkFalsy: true }).isString().trim()
   ],
   validate,
   dailyReportController.submitToday

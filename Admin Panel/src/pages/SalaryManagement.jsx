@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Calendar, FileText, IndianRupee, Eye, FileOutput } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, IndianRupee, Eye, FileOutput } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSalaries, processSalary } from "../redux/slices/salarySlice";
 import { cn } from "../lib/utils";
 import SalaryBreakdownModal from "../components/salary/SalaryBreakdownModal";
 import dayjs from "dayjs";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { CardSkeleton, TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 export default function SalaryManagement() {
   const dispatch = useDispatch();

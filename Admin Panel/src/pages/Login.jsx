@@ -12,7 +12,7 @@ export default function Login() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const toast = useToast();
-  const { loading, error, token } = useSelector((state) => state.auth);
+  const { loading, token } = useSelector((state) => state.auth);
 
   useEffect(() => {
     if (token) {

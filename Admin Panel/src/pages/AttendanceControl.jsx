@@ -1,13 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search,
-  Filter,
   Download,
   UserCheck,
   UserX,
   Clock,
   Users,
-  MoreVertical,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -22,29 +20,33 @@ import AddManualAttendanceModal from "../components/attendance/AddManualAttendan
 import AttendanceDetailsModal from "../components/attendance/AttendanceDetailsModal";
 import EditAttendanceModal from "../components/attendance/EditAttendanceModal";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 import { socketService } from "../lib/socket";
 
 export default function AttendanceControl() {
   const dispatch = useDispatch();
-  const { list: attendanceData, pagination, stats: attendanceStats, loading, error } = useSelector((state) => state.attendance);
+  const { list: attendanceData, stats: attendanceStats, loading, error } = useSelector((state) => state.attendance);
   const { list: employees } = useSelector((state) => state.employees);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  // const [page, setPage] = useState(1); // Removed pagination
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployeeForDetails, setSelectedEmployeeForDetails] = useState(null);
   const [selectedEmployeeForEdit, setSelectedEmployeeForEdit] = useState(null);
 
-  const refreshAttendance = () => {
+  const refreshAttendance = useCallback(() => {
     dispatch(fetchAttendance({
       date: selectedDate,
       search: searchQuery || undefined,
       limit: 1000 // Show all
     }));
-  };
+  }, [dispatch, selectedDate, searchQuery]);
+
+  const refreshAttendanceRef = useRef(refreshAttendance);
+  useEffect(() => {
+    refreshAttendanceRef.current = refreshAttendance;
+  }, [refreshAttendance]);
 
   useEffect(() => {
     const delayDebounce = setTimeout(() => {
@@ -52,7 +54,7 @@ export default function AttendanceControl() {
     }, 300);
 
     return () => clearTimeout(delayDebounce);
-  }, [dispatch, selectedDate, searchQuery]);
+  }, [refreshAttendance]);
 
   useEffect(() => {
     dispatch(fetchEmployees({ limit: 1000 }));
@@ -60,7 +62,7 @@ export default function AttendanceControl() {
     // Listen for real-time updates
     socketService.onDataRefresh(() => {
       console.log('[Socket] Refreshing attendance control data...');
-      refreshAttendance();
+      refreshAttendanceRef.current();
     });
 
     return () => {
@@ -315,6 +317,7 @@ export default function AttendanceControl() {
 
       {/* Edit Attendance Modal */}
       <EditAttendanceModal
+        key={selectedEmployeeForEdit ? selectedEmployeeForEdit.id : "closed"}
         attendance={selectedEmployeeForEdit}
         onClose={() => setSelectedEmployeeForEdit(null)}
       />

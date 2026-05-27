@@ -68,6 +68,9 @@ export default function LoginScreen() {
   }, [error]);
 
   const sanitizeErrorMessage = (err: string) => {
+    if (err.includes('Admin accounts cannot access')) return err;
+    if (err.includes('do not have administrative access')) return err;
+    if (err.includes('account is inactive')) return err;
     if (err.includes('Invalid credentials') || err.includes('Login failed') || err.includes('401')) return 'Invalid email or password';
     if (err.includes('Network Error')) return 'Unable to reach the server. Please check your internet connection.';
     return 'Invalid email or password';
@@ -83,7 +86,7 @@ export default function LoginScreen() {
       });
       return;
     }
-    dispatch(login({ email, password }));
+    dispatch(login({ email, password, system: 'mobile' }));
   };
 
   const closeAlert = () => setAlertConfig(prev => ({ ...prev, visible: false }));

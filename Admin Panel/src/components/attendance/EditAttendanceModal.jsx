@@ -1,5 +1,5 @@
 import { X, Clock, FileText, AlertCircle, Save } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { updateAttendance } from "../../redux/slices/attendanceSlice";
 import { cn } from "../../lib/utils";
@@ -8,25 +8,14 @@ import { useToast } from "../../context/ToastContext";
 export default function EditAttendanceModal({ attendance, onClose }) {
   const dispatch = useDispatch();
   const toast = useToast();
-  const { loading, error: submitError } = useSelector((state) => state.attendance);
+  const { loading } = useSelector((state) => state.attendance);
 
   const [formData, setFormData] = useState({
-    checkIn: "",
-    checkOut: "",
-    status: "",
+    checkIn: attendance?.checkIn || "",
+    checkOut: attendance?.checkOut || "",
+    status: attendance?.status || "Present",
     manualEntryReason: ""
   });
-
-  useEffect(() => {
-    if (attendance) {
-      setFormData({
-        checkIn: attendance.checkIn || "",
-        checkOut: attendance.checkOut || "",
-        status: attendance.status || "Present",
-        manualEntryReason: ""
-      });
-    }
-  }, [attendance]);
 
   if (!attendance) return null;
 

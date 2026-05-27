@@ -1,16 +1,16 @@
-import { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Edit, Power, User, Briefcase, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, Plus, Edit, Power, User, Briefcase, ChevronLeft } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleEmployeeStatus, fetchEmployees, fetchAllManagers } from "../redux/slices/employeeSlice";
 import { Shield } from "lucide-react";
 import { cn } from "../lib/utils";
 import AddEmployeeModal from "../components/employees/AddEmployeeModal";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 export default function EmployeeManagement() {
   const dispatch = useDispatch();
-  const { list: employeesData, total, page: serverPage, limit: serverLimit, loading, error } = useSelector((state) => state.employees);
+  const { list: employeesData, total, loading, error } = useSelector((state) => state.employees);
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -295,6 +295,7 @@ export default function EmployeeManagement() {
       </div>
 
       <AddEmployeeModal
+        key={isAddModalOpen ? (employeeToEdit?.id || 'new') : 'closed'}
         isOpen={isAddModalOpen}
         employeeToEdit={employeeToEdit}
         onClose={() => { setIsAddModalOpen(false); setEmployeeToEdit(null); }}

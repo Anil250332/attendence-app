@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -17,6 +17,7 @@ export default function SubmitReportScreen() {
   const [assignedTask, setAssignedTask] = useState('');
   const [completedWork, setCompletedWork] = useState('');
   const [pendingWork, setPendingWork] = useState('');
+  const [showPendingInput, setShowPendingInput] = useState(false);
 
   useEffect(() => {
     dispatch(fetchTodayReportStatus());
@@ -27,19 +28,22 @@ export default function SubmitReportScreen() {
       setAssignedTask(report.assignedTask || '');
       setCompletedWork(report.completedWork || '');
       setPendingWork(report.pendingWork || '');
+      if (report.pendingWork && report.pendingWork.trim() !== '') {
+        setShowPendingInput(true);
+      }
     }
   }, [report]);
 
   const handleSubmit = async () => {
-    if (!assignedTask.trim() || !completedWork.trim() || !pendingWork.trim()) {
-      Alert.alert('Missing details', 'Please fill assigned task, completed work, and pending work.');
+    if (!assignedTask.trim() || !completedWork.trim()) {
+      Alert.alert('Missing details', 'Please fill assigned task and completed work.');
       return;
     }
 
     const result = await dispatch(submitTodayDailyReport({
       assignedTask: assignedTask.trim(),
       completedWork: completedWork.trim(),
-      pendingWork: pendingWork.trim(),
+      pendingWork: showPendingInput ? pendingWork.trim() : '',
     }));
 
     if (submitTodayDailyReport.fulfilled.match(result)) {
@@ -52,40 +56,77 @@ export default function SubmitReportScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Feather name="arrow-left" size={rf(20)} color="#0F172A" />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+              <Feather name="arrow-left" size={rf(20)} color="#0F172A" />
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.title}>Submit Daily Report</Text>
+              <Text style={styles.subtitle}>{todayStatus?.afterCutoff ? 'Submission (Manager Override)' : 'Due by 8:00 PM'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.infoGrid}>
+            <InfoBox label="Name" value={user?.name || todayStatus?.employee?.name || '--'} />
+            <InfoBox label="Date" value={todayStatus?.date || '--'} />
+          </View>
+
+          {!todayStatus?.canSubmit ? (
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>{todayStatus?.disabledReason || 'Submission is currently disabled.'}</Text>
+            </View>
+          ) : null}
+
+          <Field icon="target" iconColor="#4338CA" iconBg="#E0E7FF" label="Assigned Task" value={assignedTask} onChangeText={setAssignedTask} placeholder="What was assigned today?" />
+          <Field icon="check-circle" iconColor="#15803D" iconBg="#DCFCE7" label="Completed Work" value={completedWork} onChangeText={setCompletedWork} placeholder="What did you complete?" />
+          
+          <View style={styles.field}>
+            <TouchableOpacity 
+              activeOpacity={0.7}
+              onPress={() => setShowPendingInput(!showPendingInput)}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: verticalScale(8) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
+                <View style={[styles.iconBox, { backgroundColor: '#FEF2F2' }]}>
+                  <Feather name="clock" size={rf(12)} color="#B91C1C" />
+                </View>
+                <Text style={styles.label}>Pending Work</Text>
+              </View>
+              <Feather 
+                name={showPendingInput ? "minus" : "plus"} 
+                size={rf(16)} 
+                color="#B91C1C" 
+                style={{ marginRight: scale(4) }}
+              />
+            </TouchableOpacity>
+            
+            {showPendingInput && (
+              <TextInput
+                value={pendingWork}
+                onChangeText={setPendingWork}
+                placeholder="What is pending and why?"
+                placeholderTextColor="#94A3B8"
+                multiline
+                textAlignVertical="top"
+                style={styles.input}
+              />
+            )}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.submitButton, (!todayStatus?.canSubmit || isLoading) && styles.disabledButton]}
+            disabled={!todayStatus?.canSubmit || isLoading}
+            onPress={handleSubmit}
+          >
+            {isLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.submitText}>Submit Report</Text>}
           </TouchableOpacity>
-          <View>
-            <Text style={styles.title}>Submit Daily Report</Text>
-            <Text style={styles.subtitle}>{todayStatus?.afterCutoff ? 'Submission (Manager Override)' : 'Due by 8:00 PM'}</Text>
-          </View>
-        </View>
-
-        <View style={styles.infoGrid}>
-          <InfoBox label="Name" value={user?.name || todayStatus?.employee?.name || '--'} />
-          <InfoBox label="Date" value={todayStatus?.date || '--'} />
-        </View>
-
-        {!todayStatus?.canSubmit ? (
-          <View style={styles.notice}>
-            <Text style={styles.noticeText}>{todayStatus?.disabledReason || 'Submission is currently disabled.'}</Text>
-          </View>
-        ) : null}
-
-        <Field icon="target" iconColor="#4338CA" iconBg="#E0E7FF" label="Assigned Task" value={assignedTask} onChangeText={setAssignedTask} placeholder="What was assigned today?" />
-        <Field icon="check-circle" iconColor="#15803D" iconBg="#DCFCE7" label="Completed Work" value={completedWork} onChangeText={setCompletedWork} placeholder="What did you complete?" />
-        <Field icon="clock" iconColor="#B91C1C" iconBg="#FEF2F2" label="Pending Work" value={pendingWork} onChangeText={setPendingWork} placeholder="What is pending and why?" />
-
-        <TouchableOpacity
-          style={[styles.submitButton, (!todayStatus?.canSubmit || isLoading) && styles.disabledButton]}
-          disabled={!todayStatus?.canSubmit || isLoading}
-          onPress={handleSubmit}
-        >
-          {isLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.submitText}>Submit Report</Text>}
-        </TouchableOpacity>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

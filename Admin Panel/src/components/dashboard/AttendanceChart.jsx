@@ -12,6 +12,29 @@ import {
 import { ChevronLeft, ChevronRight, Activity, Zap, Calendar as CalendarIcon, Filter, X } from "lucide-react";
 import dayjs from "dayjs";
 
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white/40 backdrop-blur-xl border border-white/40 p-5 rounded-4xl shadow-2xl shadow-indigo-500/10 min-w-[180px] animate-in zoom-in duration-300 relative overflow-hidden group">
+        <div className="absolute top-0 left-0 w-1 h-full bg-linear-to-b from-indigo-500 to-fuchsia-500"></div>
+        <p className="text-[10px] font-black text-indigo-500 mb-4 uppercase tracking-[0.2em]">{label}</p>
+        <div className="space-y-3">
+          {payload.reverse().map((entry, index) => (
+            <div key={index} className="flex items-center justify-between gap-6">
+              <div className="flex items-center gap-2.5">
+                <div className="w-2.5 h-2.5 rounded-full ring-4 ring-white/30" style={{ backgroundColor: entry.name === 'Present' ? '#8b5cf6' : entry.name === 'On Leave' ? '#f59e0b' : '#f43f5e' }} />
+                <span className="text-xs font-bold text-gray-700">{entry.name}</span>
+              </div>
+              <span className="text-xs font-black text-gray-900 tabular-nums">{entry.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function AttendanceChart({ data = [], isLoading, onRangeChange }) {
   const [currentPage, setCurrentPage] = useState(0);
   const [showPicker, setShowPicker] = useState(false);
@@ -54,29 +77,6 @@ export default function AttendanceChart({ data = [], isLoading, onRangeChange })
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white/40 backdrop-blur-xl border border-white/40 p-5 rounded-4xl shadow-2xl shadow-indigo-500/10 min-w-[180px] animate-in zoom-in duration-300 relative overflow-hidden group">
-          <div className="absolute top-0 left-0 w-1 h-full bg-linear-to-b from-indigo-500 to-fuchsia-500"></div>
-          <p className="text-[10px] font-black text-indigo-500 mb-4 uppercase tracking-[0.2em]">{label}</p>
-          <div className="space-y-3">
-            {payload.reverse().map((entry, index) => (
-              <div key={index} className="flex items-center justify-between gap-6">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-2.5 h-2.5 rounded-full ring-4 ring-white/30" style={{ backgroundColor: entry.name === 'Present' ? '#8b5cf6' : entry.name === 'On Leave' ? '#f59e0b' : '#f43f5e' }} />
-                  <span className="text-xs font-bold text-gray-700">{entry.name}</span>
-                </div>
-                <span className="text-xs font-black text-gray-900 tabular-nums">{entry.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="glass-panel p-10 rounded-[3rem] h-full flex flex-col bg-white/30 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.05)] relative overflow-hidden group">

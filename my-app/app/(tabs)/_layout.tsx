@@ -1,9 +1,21 @@
-import { Tabs } from 'expo-router';
+import { Tabs, Redirect } from 'expo-router';
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { wp, hp, scale, verticalScale, rf } from '../../utils/responsive';
+import { useAppSelector } from '../../hooks/useRedux';
+import { isManagerUser } from '../../utils/roles';
 
 export default function TabLayout() {
+  const { user, token } = useAppSelector((state) => state.auth);
+
+  if (!token) {
+    return <Redirect href="/login" />;
+  }
+
+  if (user && isManagerUser(user)) {
+    return <Redirect href="/(manager-tabs)" />;
+  }
+
   return (
     <Tabs
       screenOptions={{

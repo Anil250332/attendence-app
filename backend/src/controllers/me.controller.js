@@ -102,6 +102,18 @@ async function applyLeave(req, res, next) {
   }
 }
 
+async function registerPushToken(req, res, next) {
+  try {
+    await meService.updatePushToken(req.user.id, req.body.token);
+    res.json({
+      success: true,
+      message: "Push token registered successfully"
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getProfile,
   getAttendance,
@@ -109,5 +121,6 @@ module.exports = {
   getSalaries,
   changePassword,
   markAttendance,
-  applyLeave
+  applyLeave,
+  registerPushToken
 };

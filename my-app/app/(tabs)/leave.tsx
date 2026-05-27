@@ -18,7 +18,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
 import { createLeaveRequest, fetchLeaveSummary } from '../../store/slices/leaveSlice';
-import { applyLeave } from '../../services/me';
+import { apiService } from '../../services/apiService';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
 const leaveTypes = [
@@ -94,7 +94,7 @@ export default function LeaveScreen() {
 
     try {
       setIsSubmitting(true);
-      const result = await applyLeave({
+      const result = await apiService.applyLeave({
         type: selectedType,
         startDate: formatYMD(startDate),
         endDate: formatYMD(endDate),

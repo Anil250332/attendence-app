@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { Users, UserCheck, UserX, Home, ArrowUpRight, Activity, Gift, X } from "lucide-react";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { Users, UserCheck, UserX, Home, Gift, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAttendance } from "../redux/slices/attendanceSlice";
 import { fetchEmployees } from "../redux/slices/employeeSlice";
@@ -108,7 +108,9 @@ export default function Dashboard() {
             day: d.getDate()
           };
         }
-      } catch (e) {}
+      } catch {
+        // ignore invalid date strings
+      }
       
       return null;
     };
@@ -160,13 +162,13 @@ export default function Dashboard() {
     return list;
   }, [employees]);
 
-  const refreshData = (params = {}) => {
+  const refreshData = useCallback((params = {}) => {
     const today = new Date().toISOString().split('T')[0];
     dispatch(fetchAttendance({ date: today }));
     dispatch(fetchEmployees({ limit: 1000 }));
     // By default, fetch summary with default params (30 days)
     dispatch(fetchReportSummary(params));
-  };
+  }, [dispatch]);
 
   useEffect(() => {
     refreshData();
@@ -180,7 +182,7 @@ export default function Dashboard() {
     return () => {
       socketService.offDataRefresh();
     };
-  }, [dispatch]);
+  }, [refreshData]);
 
   const handleRetry = () => {
     refreshData();

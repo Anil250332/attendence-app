@@ -5,7 +5,7 @@ import AddAdminModal from "../components/admins/AddAdminModal";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAdmins, toggleAdminStatus } from "../redux/slices/adminSlice";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 export default function AdminManagement() {
   const dispatch = useDispatch();
@@ -20,9 +20,7 @@ export default function AdminManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+
 
   // Pagination Logic
   const totalPages = Math.ceil(admins.length / itemsPerPage);
@@ -124,7 +122,10 @@ export default function AdminManagement() {
                 type="text"
                 placeholder="Search by name or email..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="block w-full pl-11 pr-4 py-2.5 border border-white/60 rounded-xl bg-white/60 text-sm placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
               />
             </div>
@@ -133,7 +134,10 @@ export default function AdminManagement() {
             <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               className="block w-full px-4 py-2.5 border border-white/60 rounded-xl bg-white/60 text-sm text-gray-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm appearance-none cursor-pointer"
             >
               <option value="All">All</option>
@@ -298,6 +302,7 @@ export default function AdminManagement() {
       </div>
       
       <AddAdminModal 
+        key={isModalOpen ? (adminToEdit?.id || 'new') : 'closed'}
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
         adminToEdit={adminToEdit}

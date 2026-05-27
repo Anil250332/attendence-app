@@ -5,7 +5,7 @@ import { fetchLeaves, updateLeaveStatus } from "../redux/slices/leaveSlice";
 import { cn } from "../lib/utils";
 import LeaveDetailsModal from "../components/leaves/LeaveDetailsModal";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 export default function LeaveManagement() {
   const dispatch = useDispatch();

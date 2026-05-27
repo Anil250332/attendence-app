@@ -42,7 +42,7 @@ async function create(req, res, next) {
       dob,
       baseSalary: base_salary,
       managerId: manager_id || null,
-      subordinateIds: subordinate_ids,
+      subordinateIds: subordinate_ids || req.body.subordinateIds || [],
       status,
       isPaidLeaveEligible
     };
@@ -76,7 +76,7 @@ async function update(req, res, next) {
       dob,
       baseSalary: base_salary,
       managerId: manager_id || null,
-      subordinateIds: subordinate_ids,
+      subordinateIds: subordinate_ids || req.body.subordinateIds || [],
       status,
       isPaidLeaveEligible
     };

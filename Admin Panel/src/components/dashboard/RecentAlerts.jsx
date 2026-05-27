@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, Edit3, ArrowUpRight } from "lucide-react";
+import { Clock, Edit3, ArrowUpRight } from "lucide-react";
 
 export default function RecentAlerts() {
   const alerts = [

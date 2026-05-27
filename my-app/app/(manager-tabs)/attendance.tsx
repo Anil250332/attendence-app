@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { getAttendance } from '../../services/me';
+import { apiService } from '../../services/apiService';
 import { wp, hp, scale, verticalScale, rf, moderateScale } from '../../utils/responsive';
 
 const getDayStyle = (state: string | null) => {
@@ -40,7 +40,7 @@ export default function AttendanceScreen() {
   const loadAttendance = async () => {
     try {
       setLoading(true);
-      const response = await getAttendance(60); // Get last 60 days
+      const response = await apiService.getAttendance(60); // Get last 60 days
       if (response.success) {
         setLogs(response.data);
       }

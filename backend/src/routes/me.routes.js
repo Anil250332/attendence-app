@@ -56,4 +56,13 @@ router.post(
   meController.applyLeave
 );
 
+router.post(
+  '/push-token',
+  [
+    body('token').isString().notEmpty()
+  ],
+  validate,
+  meController.registerPushToken
+);
+
 module.exports = router;

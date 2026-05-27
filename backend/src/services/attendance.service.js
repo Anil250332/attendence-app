@@ -241,7 +241,7 @@ async function listAttendance(filters) {
 
   if (filters.date) { clauses.push('a.date = :date'); params.date = filters.date; }
   if (filters.employeeId) { clauses.push('a.employee_id = :employeeId'); params.employeeId = filters.employeeId; }
-  if (filters.managerId) { clauses.push('e.manager_id = :managerId'); params.managerId = filters.managerId; }
+  if (filters.managerId) { clauses.push('(e.manager_id = :managerId OR e.id = :managerId)'); params.managerId = filters.managerId; }
   if (filters.status) { clauses.push('a.status = :status'); params.status = filters.status; }
   if (filters.search) { clauses.push('(e.name LIKE :search OR e.emp_id LIKE :search)'); params.search = `%${filters.search}%`; }
 

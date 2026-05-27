@@ -160,11 +160,11 @@ async function submitTodayReport(employeeId, payload) {
              seen_at = NULL,
              seen_by_manager_id = NULL
          WHERE id = :id`,
-        {
+       {
           id: existing.id,
           assignedTask: payload.assignedTask,
           completedWork: payload.completedWork,
-          pendingWork: payload.pendingWork,
+          pendingWork: payload.pendingWork || '',
           managerId: employee.managerId || null
         }
       );
@@ -206,7 +206,7 @@ async function submitTodayReport(employeeId, payload) {
         date,
         assignedTask: payload.assignedTask,
         completedWork: payload.completedWork,
-        pendingWork: payload.pendingWork
+        pendingWork: payload.pendingWork || ''
       }
     );
 

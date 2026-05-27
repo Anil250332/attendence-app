@@ -3,11 +3,13 @@ import { Platform } from 'react-native';
 import io from 'socket.io-client/dist/socket.io.js';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
+import ExpoConstants from 'expo-constants';
 import { useAppDispatch, useAppSelector } from '../hooks/useRedux';
 import { addNotification, fetchNotifications } from '../store/slices/notificationSlice';
 import { fetchAttendance } from '../store/slices/attendanceSlice';
 import { fetchProfile } from '../store/slices/authSlice';
 import { API_BASE_URL } from '../constants/api';
+import { apiService } from '../services/apiService';
 
 const SOCKET_URL = API_BASE_URL.replace('/api', '');
 
@@ -120,6 +122,50 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     };
   }, [token, user?.id, dispatch]);
+
+  useEffect(() => {
+    const registerPushToken = async () => {
+      if (!token || !user || Platform.OS === 'web') return;
+      try {
+        const { status: existingStatus } = await Notifications.getPermissionsAsync();
+        let finalStatus = existingStatus;
+        
+        if (existingStatus !== 'granted') {
+          const { status } = await Notifications.requestPermissionsAsync();
+          finalStatus = status;
+        }
+        
+        if (finalStatus !== 'granted') {
+          console.log('[Push] Notification permission not granted');
+          return;
+        }
+
+        const projectId = 
+          ExpoConstants.expoConfig?.extra?.eas?.projectId ?? 
+          ExpoConstants.easConfig?.projectId;
+
+        if (!projectId) {
+          console.warn('[Push] EAS Project ID not found in app config. Cannot fetch push token.');
+          return;
+        }
+
+        const tokenData = await Notifications.getExpoPushTokenAsync({
+          projectId,
+        });
+
+        const pushToken = tokenData.data;
+        console.log('[Push] Expo push token retrieved:', pushToken);
+
+        // Register push token with backend
+        await apiService.registerPushToken(pushToken);
+        console.log('[Push] Push token registered with backend successfully');
+      } catch (err) {
+        console.error('[Push] Error registering push token:', err);
+      }
+    };
+
+    registerPushToken();
+  }, [token, user?.id]);
 
   const refreshAllData = () => {
     dispatch(fetchAttendance(30));

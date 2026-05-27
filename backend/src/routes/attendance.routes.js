@@ -16,7 +16,6 @@ router.get(
     if (role === 'Super Admin' || permissions.includes('attendance') || permissions.includes('reports')) return next();
     return res.status(403).json({ success: false, message: "Permission 'attendance' or 'reports' is required." });
   },
-  requireAdmin,
   [
     query('date').optional().isISO8601(),
     query('employeeId').optional().isInt({ min: 1 }),

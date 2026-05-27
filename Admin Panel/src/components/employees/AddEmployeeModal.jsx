@@ -50,7 +50,7 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
 
       setFormData({
         name: employeeToEdit.name || "",
-        emp_id: `EMP-${employeeToEdit.id}`,
+        emp_id: employeeToEdit.empId || employeeToEdit.emp_id || `EMP-${employeeToEdit.id}`,
         department: employeeToEdit.department || "",
         role: employeeToEdit.role || "",
         email: employeeToEdit.email || "",
@@ -89,7 +89,8 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
         isPaidLeaveEligible: false
       });
     }
-  }, [employeeToEdit, isOpen]); // Removed 'employees' from dependencies to prevent form reset on list update
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeToEdit, isOpen, dispatch]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -197,12 +198,12 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
     setErrors({}); // Clear previous errors
 
     try {
-      let result;
       if (employeeToEdit) {
-        result = await dispatch(updateEmployee({ id: employeeToEdit.id, data: payload })).unwrap();
+        await dispatch(updateEmployee({ id: employeeToEdit.id, data: payload })).unwrap();
       } else {
-        result = await dispatch(addEmployee(payload)).unwrap();
+        await dispatch(addEmployee(payload)).unwrap();
       }
+      dispatch(fetchAllManagers());
       onClose();
     } catch (err) {
       console.error("Submission error:", err);
@@ -440,7 +441,13 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
                   name="manager_id"
                   value={formData.manager_id}
                   onChange={handleChange}
-                  className="w-full border border-gray-200 hover:border-violet-300 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white shadow-sm appearance-none cursor-pointer transition-all"
+                  disabled={isManager}
+                  className={cn(
+                    "w-full border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white shadow-sm appearance-none cursor-pointer transition-all",
+                    isManager 
+                      ? "bg-gray-100 text-gray-400 cursor-not-allowed border-gray-200" 
+                      : "border-gray-200 hover:border-violet-300 text-gray-900"
+                  )}
                 >
                   <option value="">Select Manager (Optional)</option>
                   {(allManagers || [])
@@ -452,7 +459,13 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
                     ))
                   }
                 </select>
-                <p className="text-[10px] text-gray-400 mt-1.5 ml-1 italic">Only users with the 'Manager' role can be assigned as reporting heads.</p>
+                {isManager ? (
+                  <p className="text-[10px] text-amber-600 font-bold mt-1.5 ml-1 flex items-center gap-1">
+                    <Info size={12} /> A manager cannot have a reporting manager.
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-gray-400 mt-1.5 ml-1 italic">Only users with the 'Manager' role can be assigned as reporting heads.</p>
+                )}
               </div>
 
               {/* Make Manager Logic */}
@@ -481,21 +494,49 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
                 </div>
 
                 {/* Manager Toggle */}
-                <div className="flex items-center justify-between p-4 bg-violet-50/50 rounded-2xl border border-violet-100 transition-all hover:bg-violet-50">
+                <div className={cn(
+                  "flex items-center justify-between p-4 rounded-2xl border transition-all",
+                  formData.manager_id 
+                    ? "bg-gray-50/50 border-gray-200 opacity-60" 
+                    : "bg-violet-50/50 border-violet-100 hover:bg-violet-50"
+                )}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center text-white shadow-lg shadow-violet-200">
+                    <div className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg",
+                      formData.manager_id ? "bg-gray-400 shadow-gray-200" : "bg-violet-600 shadow-violet-200"
+                    )}>
                       <Shield size={20} />
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-gray-900">Privileged Account</h3>
-                      <p className="text-xs text-gray-500">Enable this if the employee will manage a team</p>
+                      <p className="text-xs text-gray-500">
+                        {formData.manager_id 
+                          ? "Cannot manage a team while reporting to another manager" 
+                          : "Enable this if the employee will manage a team"
+                        }
+                      </p>
                     </div>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className={cn("relative inline-flex items-center", formData.manager_id ? "cursor-not-allowed" : "cursor-pointer")}>
                     <input
                       type="checkbox"
                       checked={isManager}
-                      onChange={(e) => setIsManager(e.target.checked)}
+                      disabled={!!formData.manager_id}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        if (!checked && selectedSubordinates.length > 0) {
+                          const confirmDemote = window.confirm(
+                            "Warning: Disabling Privileged Account will unassign all subordinates reporting to this manager. Proceed?"
+                          );
+                          if (!confirmDemote) return;
+                        }
+                        setIsManager(checked);
+                        if (checked) {
+                          setFormData(prev => ({ ...prev, manager_id: "" }));
+                        } else {
+                          setSelectedSubordinates([]);
+                        }
+                      }}
                       className="sr-only peer"
                     />
                     <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-violet-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>

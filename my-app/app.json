@@ -4,7 +4,7 @@
     "slug": "adryter",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/fav.png",
+    "icon": "./assets/images/play.png",
     "scheme": "adryter",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -15,7 +15,7 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#61005A",
-        "foregroundImage": "./assets/images/fav.png"
+        "foregroundImage": "./assets/images/play.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,

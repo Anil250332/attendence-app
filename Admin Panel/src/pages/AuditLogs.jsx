@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchAuditLogs } from "../redux/slices/auditSlice";
 import { cn } from "../lib/utils";
 import ErrorBanner from "../components/common/ErrorBanner";
-import Skeleton, { TableSkeleton } from "../components/common/Skeleton";
+import { TableSkeleton } from "../components/common/Skeleton";
 
 // Helper: parse JSON safely
 function safeParse(val) {
