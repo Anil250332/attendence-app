@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Adryter",
-    "owner": "raj771",
+    "owner": "anil34567890",
     "slug": "adryter",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -53,10 +53,7 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "58bef8ff-8367-4618-8c10-a6b78217a2b3"
-      }
+      "router": {}
     }
   }
 }
