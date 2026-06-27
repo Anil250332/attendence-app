@@ -66,6 +66,8 @@ export default function LeaveManagement() {
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>;
       case "Rejected":
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Rejected</span>;
+      case "Not Promoted":
+        return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Not Promoted</span>;
       default:
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200">{status}</span>;
     }
@@ -208,7 +210,7 @@ export default function LeaveManagement() {
                         )}
                       </td>
                       <td className="px-6 py-5 whitespace-nowrap">
-                        {getStatusBadge(req.adminStatus)}
+                        {req.managerStatus === 'Rejected' ? getStatusBadge("Not Promoted") : getStatusBadge(req.adminStatus)}
                       </td>
                       <td className="px-6 py-5 whitespace-nowrap text-center">
                         <div className="flex items-center justify-center gap-2">

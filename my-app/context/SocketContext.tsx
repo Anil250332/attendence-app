@@ -79,7 +79,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       socketRef.current.on('REFRESH_DATA', (data: any) => {
         console.log('[Socket] Refresh Data:', data);
-        dispatch(fetchAttendance(30));
+        dispatch(fetchAttendance(100));
         dispatch(fetchProfile());
         dispatch(fetchNotifications());
       });
@@ -104,7 +104,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         showLocalNotification(data);
 
         if (['ATTENDANCE_MARKED', 'CHECK_IN', 'CHECK_OUT'].includes(data.type)) {
-          dispatch(fetchAttendance(30));
+          dispatch(fetchAttendance(100));
           dispatch(fetchProfile());
         }
       });
@@ -168,7 +168,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [token, user?.id]);
 
   const refreshAllData = () => {
-    dispatch(fetchAttendance(30));
+    dispatch(fetchAttendance(100));
     dispatch(fetchProfile());
     dispatch(fetchNotifications());
   };

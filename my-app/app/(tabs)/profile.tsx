@@ -33,17 +33,28 @@ export default function ProfileScreen() {
     const loadStats = async () => {
       try {
         const [attendanceRes] = await Promise.all([
-          apiService.getAttendance(30),
+          apiService.getAttendance(100),
           dispatch(fetchLeaveSummary({}))
         ]);
 
         if (attendanceRes.success) {
           const logs = attendanceRes.data;
-          const present = logs.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
-          const percent = logs.length > 0 ? Math.round((present / logs.length) * 100) : 0;
+          
+          const now = new Date();
+          const currentYear = now.getFullYear();
+          const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+          const thisMonthPrefix = `${currentYear}-${currentMonth}`; // e.g. "2026-06"
+
+          const thisMonthLogs = logs.filter((l: any) => {
+            const lDate = String(l.date).split('T')[0].split(' ')[0];
+            return lDate.startsWith(thisMonthPrefix);
+          });
+
+          const present = thisMonthLogs.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
+          const percent = thisMonthLogs.length > 0 ? Math.round((present / thisMonthLogs.length) * 100) : 0;
           setAttendancePercent(percent);
 
-          const leaves = logs.filter((l: any) => l.status === 'Leave').length;
+          const leaves = thisMonthLogs.filter((l: any) => l.status === 'Leave').length;
           setThisMonthLeaves(leaves);
         }
       } catch (error) {

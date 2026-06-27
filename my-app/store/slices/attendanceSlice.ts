@@ -41,7 +41,7 @@ const initialState: AttendanceState = {
 
 export const fetchAttendance = createAsyncThunk(
   'attendance/fetchAll',
-  async (limit: number = 30, { rejectWithValue }) => {
+  async (limit: number = 100, { rejectWithValue }) => {
     try {
       const response = await apiService.getAttendance(limit);
       if (response.success) {
@@ -137,15 +137,53 @@ const attendanceSlice = createSlice({
         const logsArray = Array.isArray(action.payload) ? action.payload : (action.payload.data || []);
         state.logs = logsArray;
         
-        // Calculate stats
-        const present = logsArray.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
-        const absent = logsArray.filter((l: any) => l.status === 'Absent').length;
-        const leavesCount = logsArray.filter((l: any) => l.status === 'Leave').length;
-        const percentage = logsArray.length > 0 ? Math.round((present / logsArray.length) * 100) : 0;
+        // Calculate stats for current month only
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonthIndex = now.getMonth(); // 0-indexed
+        const currentMonth = String(currentMonthIndex + 1).padStart(2, '0');
+        const thisMonthPrefix = `${currentYear}-${currentMonth}`; // e.g. "2026-06"
+
+        const thisMonthLogs = logsArray.filter((l: any) => {
+          if (!l.date) return false;
+          const rawDate = String(l.date);
+          const logDate = rawDate.split('T')[0].split(' ')[0];
+          return logDate.startsWith(thisMonthPrefix);
+        });
+
+        const present = thisMonthLogs.filter((l: any) => ['Present', 'Late', 'WFH', 'HalfDay'].includes(l.status)).length;
+        const leavesCount = thisMonthLogs.filter((l: any) => l.status === 'Leave').length;
+
+        // Calculate Absent Days (Working days up to yesterday with no attendance/leave/holiday records, plus explicit Absents)
+        let absent = 0;
+        const todayDate = now.getDate();
+        for (let d = 1; d < todayDate; d++) {
+          const dayOfWeek = new Date(currentYear, currentMonthIndex, d).getDay();
+          if (dayOfWeek === 0) {
+            continue; // Skip Sundays (Weekly Off)
+          }
+
+          const dateStr = `${currentYear}-${currentMonth}-${String(d).padStart(2, '0')}`;
+          
+          const dayLog = thisMonthLogs.find((l: any) => {
+            if (!l.date) return false;
+            const logDate = String(l.date).split('T')[0].split(' ')[0];
+            return logDate === dateStr;
+          });
+
+          if (!dayLog) {
+            // No record for this working day -> Absent
+            absent++;
+          } else if (dayLog.status === 'Absent') {
+            // Explicitly marked as Absent
+            absent++;
+          }
+        }
+
+        const percentage = thisMonthLogs.length > 0 ? Math.round((present / thisMonthLogs.length) * 100) : 0;
         state.stats = { present, absent, leaves: leavesCount, percentage };
         
         // Robust Date Detection
-        const now = new Date();
         const todayStr = now.toISOString().split('T')[0];
         const todayLocal = now.toLocaleDateString('en-CA');
         

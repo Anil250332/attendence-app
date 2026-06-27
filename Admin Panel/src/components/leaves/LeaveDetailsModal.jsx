@@ -30,6 +30,8 @@ export default function LeaveDetailsModal({ request, onClose }) {
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>;
       case "Rejected":
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Rejected</span>;
+      case "Not Promoted":
+        return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200">Not Promoted</span>;
       default:
         return <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gray-50 text-gray-700 border border-gray-200">{status}</span>;
     }
@@ -107,7 +109,7 @@ export default function LeaveDetailsModal({ request, onClose }) {
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-500 mb-2">Admin Approval</p>
-              {getStatusBadge(request.adminStatus)}
+              {request.managerStatus === 'Rejected' ? getStatusBadge("Not Promoted") : getStatusBadge(request.adminStatus)}
             </div>
           </div>
 
