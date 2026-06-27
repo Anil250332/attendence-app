@@ -3,8 +3,6 @@ require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  isProduction: (process.env.NODE_ENV || 'development') === 'production',
-  allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()) : [],
   port: Number(process.env.PORT || 5001),
   db: {
     host: process.env.DB_HOST || 'localhost',

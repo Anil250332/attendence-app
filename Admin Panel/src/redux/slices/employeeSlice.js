@@ -39,7 +39,7 @@ export const updateEmployee = createAsyncThunk('employees/update', async ({ id, 
 
 export const toggleEmployeeStatus = createAsyncThunk('employees/toggleStatus', async (id, { rejectWithValue }) => {
   try {
-    const response = await API.patch(`/employees/${id}/toggle-status`);
+    const response = await API.patch(`/employees/${id}/toggle-status`, {});
     return response.data.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || 'Failed to change employee status');

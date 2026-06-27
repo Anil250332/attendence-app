@@ -113,8 +113,16 @@ export default function ProfileScreen() {
           <Text style={styles.nameText}>{user?.name || 'User'}</Text>
           <Text style={styles.jobTitle}>{user?.role || 'Employee'}</Text>
           
-          <View style={styles.statusPill}>
-            <Text style={styles.statusText}>Active Employee</Text>
+          <View style={[
+            styles.statusPill,
+            user?.status === 'Inactive' && { backgroundColor: '#FEE2E2' }
+          ]}>
+            <Text style={[
+              styles.statusText,
+              user?.status === 'Inactive' && { color: '#DC2626' }
+            ]}>
+              {user?.status === 'Inactive' ? 'Inactive Employee' : 'Active Employee'}
+            </Text>
           </View>
 
           <View style={styles.divider} />

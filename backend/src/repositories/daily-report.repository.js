@@ -165,7 +165,7 @@ async function findManagerTeamReports(managerId, filters) {
   };
 }
 
-async function findManagerTodayTeam(managerId, date) {
+async function findManagerTodayTeam(managerId, date, currentTimestamp) {
   return query(
     `SELECT
        e.id AS employeeId,
@@ -185,26 +185,26 @@ async function findManagerTodayTeam(managerId, date) {
      LEFT JOIN daily_report_overrides dro
        ON dro.employee_id = e.id
       AND dro.report_date = :date
-      AND dro.enabled_until >= CONVERT_TZ(NOW(), @@session.time_zone, '+05:30')
+      AND dro.enabled_until >= :currentTimestamp
      WHERE e.manager_id = :managerId
        AND e.status = 'Active'
      ORDER BY CASE WHEN dr.id IS NULL THEN 0 ELSE 1 END,
               dr.updated_at DESC,
               e.name ASC`,
-    { managerId, date }
+    { managerId, date, currentTimestamp }
   );
 }
 
-async function getActiveOverride(employeeId, date) {
+async function getActiveOverride(employeeId, date, currentTimestamp) {
   const rows = await query(
     `SELECT id, employee_id AS employeeId, manager_id AS managerId,
             report_date AS reportDate, enabled_until AS enabledUntil, reason, created_at AS createdAt
      FROM daily_report_overrides
      WHERE employee_id = :employeeId
        AND report_date = :date
-       AND enabled_until >= CONVERT_TZ(NOW(), @@session.time_zone, '+05:30')
+       AND enabled_until >= :currentTimestamp
      LIMIT 1`,
-    { employeeId, date }
+    { employeeId, date, currentTimestamp }
   );
   return rows[0] || null;
 }

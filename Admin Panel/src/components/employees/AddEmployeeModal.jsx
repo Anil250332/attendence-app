@@ -207,9 +207,10 @@ export default function AddEmployeeModal({ isOpen, onClose, employeeToEdit }) {
       onClose();
     } catch (err) {
       console.error("Submission error:", err);
+      const errorMsg = typeof err === 'string' ? err : (err?.message || "Failed to save employee profile.");
       setErrors(prev => ({ 
         ...prev, 
-        global: err.message || "Email or Employee ID already exists. Please check and try again." 
+        global: errorMsg 
       }));
     } finally {
       setIsSubmitting(false);

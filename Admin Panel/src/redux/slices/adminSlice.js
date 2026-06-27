@@ -32,7 +32,7 @@ export const updateAdmin = createAsyncThunk('admins/update', async ({ id, data }
 
 export const toggleAdminStatus = createAsyncThunk('admins/toggleStatus', async (id, { rejectWithValue, dispatch }) => {
   try {
-    const response = await API.patch(`/admins/${id}/toggle-status`);
+    const response = await API.patch(`/admins/${id}/toggle-status`, {});
     dispatch(fetchAdmins());
     return response.data.data;
   } catch (error) {

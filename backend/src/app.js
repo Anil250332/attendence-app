@@ -25,24 +25,41 @@ function createApp() {
     app.set('trust proxy', 1);
   }
 
+  // Request logger for debugging server deployment
+  app.use((req, res, next) => {
+    console.log(`[REQUEST] ${req.method} ${req.url} - Origin: ${req.get('origin')}`);
+    next();
+  });
+
   app.use(compression()); // Standard Senior Dev Optimization
   app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     contentSecurityPolicy: false,
   }));
   
-  const allowedOrigins = env.allowedOrigins || [];
-  app.use(cors({
-    origin: (origin, callback) => {
-      if (!env.isProduction || !origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-        callback(null, origin || '*');
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    credentials: true
-  }));
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:52173',
+    'https://app.adryter.in',
+    'https://app.adryter.in/'
+  ];
+
+  // Robust Custom CORS Middleware to handle all headers and preflight requests
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    const isLocalhost = origin && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'));
+    if (!origin || isLocalhost || allowedOrigins.includes(origin) || allowedOrigins.includes(origin + '/')) {
+      res.setHeader('Access-Control-Allow-Origin', origin || '*');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With, content-type, Authorization');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(200);
+    }
+    next();
+  });
   app.use(express.json({ limit: '10mb' })); // Increased limit
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use('/api/uploads', express.static('uploads'));

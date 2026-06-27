@@ -143,6 +143,7 @@ async function loginAdmin(email, password, system = 'mobile') {
       role: effectiveRole,
       permissions,
       isEmployee,
+      status: foundUser.status,
       phone: foundUser.phone,
       department: foundUser.department,
       location: foundUser.location,

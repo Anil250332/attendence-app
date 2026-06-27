@@ -78,8 +78,9 @@ async function getTodayStatus(employeeId) {
   const now = nowInOfficeTimezone();
   const date = now.format('YYYY-MM-DD');
   const cutoff = cutoffForDate(date, settings.cutoff);
+  const nowTimestamp = now.format('YYYY-MM-DD HH:mm:ss');
   const isHoliday = await isReportHoliday(employeeId, date, settings.workingDays);
-  const override = await dailyReportRepository.getActiveOverride(employeeId, date);
+  const override = await dailyReportRepository.getActiveOverride(employeeId, date, nowTimestamp);
 
   const report = await dailyReportRepository.findByEmployeeAndDate(employeeId, date);
   const afterCutoff = now.isAfter(cutoff);
@@ -255,8 +256,10 @@ async function listManagerReports(managerId, filters) {
 }
 
 async function listManagerToday(managerId) {
-  const date = nowInOfficeTimezone().format('YYYY-MM-DD');
-  const data = await dailyReportRepository.findManagerTodayTeam(managerId, date);
+  const now = nowInOfficeTimezone();
+  const date = now.format('YYYY-MM-DD');
+  const nowTimestamp = now.format('YYYY-MM-DD HH:mm:ss');
+  const data = await dailyReportRepository.findManagerTodayTeam(managerId, date, nowTimestamp);
   return { date, data };
 }
 

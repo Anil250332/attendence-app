@@ -1,5 +1,50 @@
 const { query } = require('./db');
 const { env } = require('./env');
+const fs = require('fs');
+const path = require('path');
+
+async function initializeSchemaIfMissing() {
+  try {
+    const tables = await query(
+      `SELECT COUNT(*) AS total
+       FROM INFORMATION_SCHEMA.TABLES
+       WHERE TABLE_SCHEMA = :database
+         AND TABLE_NAME = 'admins'`,
+      { database: env.db.database }
+    );
+
+    if (Number(tables[0]?.total || 0) === 0) {
+      console.log('[DB] Core tables missing. Initializing database schema...');
+      const schemaPath = path.join(__dirname, '../../database/schema.sql');
+      const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+      
+      const cleanSql = schemaSql
+        .split('\n')
+        .filter(line => !line.trim().startsWith('--'))
+        .join('\n');
+
+      const statements = cleanSql
+        .split(';')
+        .map(stmt => stmt.trim())
+        .filter(stmt => {
+          if (!stmt) return false;
+          const upper = stmt.toUpperCase();
+          if (upper.startsWith('CREATE DATABASE') || upper.startsWith('USE ')) {
+            return false;
+          }
+          return true;
+        });
+
+      for (const statement of statements) {
+        await query(statement);
+      }
+      console.log('[DB] Database schema initialized successfully');
+    }
+  } catch (err) {
+    console.error('[DB] Error initializing schema:', err);
+    throw err;
+  }
+}
 
 async function ensureAuditEmployeeColumn() {
   try {
@@ -142,9 +187,36 @@ async function ensurePushTokenColumn() {
   }
 }
 
+async function ensureSalaryAdjustmentColumns() {
+  try {
+    const rows = await query(
+      `SELECT COUNT(*) AS total
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = :database
+         AND TABLE_NAME = 'salaries'
+         AND COLUMN_NAME = 'adjustment_amount'`,
+      { database: env.db.database }
+    );
+
+    if (Number(rows[0]?.total || 0) === 0) {
+      await query(`
+        ALTER TABLE salaries 
+        ADD COLUMN adjustment_review TEXT, 
+        ADD COLUMN adjustment_amount DECIMAL(10,2)
+      `);
+      console.log('[DB] Salaries adjustment columns initialized');
+    }
+  } catch (err) {
+    console.error('[DB] Error ensuring salaries adjustment columns:', err);
+  }
+}
+
 module.exports = { 
+  initializeSchemaIfMissing,
   ensureAuditEmployeeColumn, 
   initNotificationsTable, 
   initDailyReportTables,
-  ensurePushTokenColumn
+  ensurePushTokenColumn,
+  ensureSalaryAdjustmentColumns
 };
+

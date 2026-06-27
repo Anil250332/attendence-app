@@ -6,15 +6,19 @@ const { initSocket } = require('./services/socket.service');
 async function start() {
   await testConnection();
   const { 
+    initializeSchemaIfMissing,
     ensureAuditEmployeeColumn, 
     initNotificationsTable, 
     initDailyReportTables,
-    ensurePushTokenColumn
+    ensurePushTokenColumn,
+    ensureSalaryAdjustmentColumns
   } = require('./config/init-db');
+  await initializeSchemaIfMissing();
   await ensureAuditEmployeeColumn();
   await initNotificationsTable();
   await initDailyReportTables();
   await ensurePushTokenColumn();
+  await ensureSalaryAdjustmentColumns();
 
   const app = createApp();
   const server = app.listen(env.port, '0.0.0.0', () => {

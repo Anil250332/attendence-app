@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useAppDispatch, useAppSelector } from '../../hooks/useRedux';
 import { enableEmployeeTodayReport, fetchManagerDailyReports, fetchManagerTodayReports } from '../../store/slices/dailyReportSlice';
 import { hp, rf, scale, verticalScale, wp } from '../../utils/responsive';
@@ -12,11 +13,42 @@ export default function ManagerReportsScreen() {
   const dispatch = useAppDispatch();
   const { managerReports, managerToday, isLoading, error } = useAppSelector((state) => state.dailyReports);
   const [status, setStatus] = useState('All');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]); // YYYY-MM-DD
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const formatDateDisplay = (dateString: string) => {
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }); // dd/mm/yyyy
+    } catch {
+      return dateString;
+    }
+  };
+
+  const adjustDate = (days: number) => {
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + days);
+    setSelectedDate(d.toISOString().split('T')[0]);
+  };
+
+  const handleDateChange = (event: any, date?: Date) => {
+    setShowDatePicker(Platform.OS === 'ios');
+    if (date) {
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      setSelectedDate(`${yyyy}-${mm}-${dd}`);
+    }
+  };
 
   const load = useCallback(() => {
-    dispatch(fetchManagerDailyReports({ limit: 50, ...(status !== 'All' ? { status } : {}) }));
+    dispatch(fetchManagerDailyReports({ 
+      limit: 50, 
+      date: selectedDate,
+      ...(status !== 'All' ? { status } : {}) 
+    }));
     dispatch(fetchManagerTodayReports());
-  }, [dispatch, status]);
+  }, [dispatch, status, selectedDate]);
 
   useEffect(load, [load]);
   useFocusEffect(useCallback(() => {
@@ -43,7 +75,7 @@ export default function ManagerReportsScreen() {
       }
     };
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web') {
       // Web: use window.confirm for reliable cross-platform behavior
       const confirmed = window.confirm(`Allow ${name} to submit or update their report for today even after the deadline?`);
       if (confirmed) {
@@ -142,13 +174,7 @@ export default function ManagerReportsScreen() {
           </Text>
         </View>
         
-        <TouchableOpacity 
-          style={styles.quickActionBtn} 
-          onPress={() => handleEnable(item.employeeId, item.employeeName)}
-        >
-          <Feather name="unlock" size={rf(14)} color="#61005A" />
-          <Text style={styles.quickActionText}>Enable Today</Text>
-        </TouchableOpacity>
+    
       </View>
     </TouchableOpacity>
   );
@@ -165,6 +191,15 @@ export default function ManagerReportsScreen() {
             <Feather name="refresh-cw" size={rf(18)} color="#61005A" />
           </TouchableOpacity>
         </View>
+
+        {showDatePicker && Platform.OS !== 'web' && (
+          <DateTimePicker
+            value={new Date(selectedDate)}
+            mode="date"
+            display="default"
+            onChange={handleDateChange}
+          />
+        )}
 
         <View style={styles.filterContainer}>
           <FlatList
@@ -214,8 +249,58 @@ export default function ManagerReportsScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Activity</Text>
-          <View style={styles.badgeCount}>
-            <Text style={styles.badgeCountText}>{managerReports.length}</Text>
+          
+          <View style={styles.dateSelectorRow}>
+            <TouchableOpacity 
+              style={styles.dayNavBtn}
+              onPress={() => adjustDate(-1)}
+              activeOpacity={0.7}
+            >
+              <Feather name="chevron-left" size={rf(16)} color="#61005A" />
+            </TouchableOpacity>
+
+            {Platform.OS === 'web' ? (
+              <input
+                type="date"
+                value={selectedDate}
+                style={{
+                  paddingLeft: 10,
+                  paddingRight: 10,
+                  width: 120,
+                  height: 32,
+                  borderRadius: 16,
+                  borderWidth: 0,
+                  fontSize: 13,
+                  backgroundColor: '#F5E8F7',
+                  color: '#61005A',
+                  fontWeight: '800',
+                  fontFamily: 'inherit',
+                  outline: 'none',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  borderStyle: 'none',
+                  boxSizing: 'border-box',
+                }}
+                onChange={(e) => setSelectedDate(e.target.value)}
+              />
+            ) : (
+              <TouchableOpacity 
+                style={styles.dateSelectBtn}
+                onPress={() => setShowDatePicker(true)}
+                activeOpacity={0.7}
+              >
+                <Feather name="calendar" size={rf(12)} color="#61005A" style={{ marginRight: scale(4) }} />
+                <Text style={styles.dateSelectText}>{formatDateDisplay(selectedDate)}</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity 
+              style={styles.dayNavBtn}
+              onPress={() => adjustDate(1)}
+              activeOpacity={0.7}
+            >
+              <Feather name="chevron-right" size={rf(16)} color="#61005A" />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -286,8 +371,6 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: verticalScale(14) },
   sectionTitle: { fontSize: rf(18), fontWeight: '900', color: '#0F172A' },
   sectionMeta: { fontSize: rf(12), color: '#94A3B8', fontWeight: '700' },
-  badgeCount: { backgroundColor: '#F1E7F5', paddingHorizontal: scale(8), paddingVertical: verticalScale(2), borderRadius: scale(6) },
-  badgeCountText: { fontSize: rf(12), color: '#61005A', fontWeight: '800' },
 
   todayList: { gap: scale(12), paddingBottom: verticalScale(10) },
   todayCard: { width: scale(150), backgroundColor: '#FFFFFF', borderRadius: scale(20), padding: scale(16), borderWidth: 1, borderColor: '#F1F5F9', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
@@ -338,4 +421,33 @@ const styles = StyleSheet.create({
   emptyToday: { width: wp(90), height: verticalScale(100), alignItems: 'center', justifyContent: 'center' },
   emptyLarge: { alignItems: 'center', justifyContent: 'center', marginTop: verticalScale(40), opacity: 0.5 },
   emptyText: { color: '#94A3B8', marginTop: verticalScale(10), fontSize: rf(14), fontWeight: '700' },
+
+  dateSelectorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(10),
+  },
+  dayNavBtn: {
+    width: scale(32),
+    height: scale(32),
+    borderRadius: scale(16),
+    backgroundColor: '#F5E8F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateSelectBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5E8F7',
+    paddingHorizontal: scale(14),
+    height: scale(32),
+    borderRadius: scale(16),
+    minWidth: scale(115),
+    justifyContent: 'center',
+  },
+  dateSelectText: {
+    color: '#61005A',
+    fontWeight: '800',
+    fontSize: rf(13),
+  },
 });
